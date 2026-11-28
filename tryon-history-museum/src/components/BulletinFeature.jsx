@@ -10,8 +10,8 @@ const ARTICLE_URL =
  * and shares its 1200px container via <Section> so the photograph's left
  * edge aligns with the support content below.
  *
- * PHOTO PENDING — renders a neutral parchment placeholder until the
- * approved photograph is dropped at public/images/future-for-the-past.jpg.
+ * Falls back to a neutral parchment placeholder if
+ * public/images/future-for-the-past.jpg is absent.
  */
 export default function BulletinFeature({ photoAvailable = false }) {
   return (
@@ -23,7 +23,7 @@ export default function BulletinFeature({ photoAvailable = false }) {
             <div className="relative aspect-[4/3] w-full overflow-hidden md:aspect-square">
               <Image
                 src="/images/future-for-the-past.jpg"
-                alt="Painted wooden folk-art chickens on display at the Tryon History Museum"
+                alt="Two weathered, hand-painted wooden chicken figures in red, blue, and yellow standing on a wooden shelf"
                 fill
                 className="object-cover"
                 sizes="(min-width: 1024px) 520px, 100vw"
