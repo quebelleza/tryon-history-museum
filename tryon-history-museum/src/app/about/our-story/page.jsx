@@ -1,6 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
 import Image from "next/image";
+import Link from "next/link";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import BulletinFeature from "@/components/BulletinFeature";
+import { Section } from "@/components/brand";
 import { getSiteSettings } from "@/sanity/lib/siteSettings";
 
 export const revalidate = 60;
@@ -11,37 +16,40 @@ export const metadata = {
     "How a group of dedicated Tryon residents came together in 2013 to build a museum worthy of this town's remarkable history.",
 };
 
-const FOREST_GREEN = "#2C5530";
-const GOLD = "#B8956A";
-const CREAM = "#FAF8F5";
-const CHARCOAL = "#2A2A2A";
+const timeline = [
+  {
+    date: "August 2013",
+    text: "Tryon residents form the Museum\u2019s first board.",
+  },
+  {
+    date: "June 2015",
+    text: "The Museum finds a home in the former Tryon Painters & Sculptors Gallery.",
+  },
+  {
+    date: "September 26, 2015",
+    text: "Neighbors gather on Maple Street for opening night.",
+  },
+];
 
 const pillars = [
   {
-    heading: "The Full Arc of Tryon\u2019s Story",
-    body: "From Cherokee heritage and the earliest settlements in these Blue Ridge foothills, through the railroad age that put this mountain town on the map, to the artists and authors and equestrians who followed \u2014 we preserve the stories, the artifacts, and the exhibits that hold it all together.",
+    heading: "Tryon\u2019s history",
+    body: "The places, events, and everyday life that shaped our town.",
   },
   {
-    heading: "The People Who Made It",
-    body: "Tryon has always been shaped by remarkable individuals. Carter Brown, who gave the town its equestrian identity. Nina Simone, who took her first piano lessons here. The Eastside community, whose contributions are woven through every chapter.",
+    heading: "The people who made it",
+    body: "Neighbors, builders, artists, and leaders whose work still resonates.",
   },
   {
-    heading: "Living Memory",
-    body: "Our rotating exhibits, oral histories, and the Tales of Tryon lecture series ensure that memory doesn\u2019t fade with the generation that holds it. This museum is a living institution, not an archive.",
+    heading: "Living memory",
+    body: "Stories passed down, preserved here, and still growing.",
   },
 ];
 
-const stats = [
-  { stat: "2013", label: "Founded" },
-  { stat: "2015", label: "Opened to the Public" },
-  { stat: "1,500 sq ft", label: "26 Maple Street" },
-  { stat: "501(c)(3)", label: "Independent Nonprofit" },
-];
-
-const ctas = [
-  { label: "Plan Your Visit", sub: "Hours & directions", href: "/visit" },
-  { label: "Support the Museum", sub: "Memberships & donations", href: "/donate" },
-  { label: "Meet the Board", sub: "The people behind it", href: "/board" },
+const closingLinks = [
+  { label: "Plan Your Visit", href: "/visit" },
+  { label: "Support the Museum", href: "/donate" },
+  { label: "Meet the Board", href: "/board" },
 ];
 
 export default async function OurStoryPage() {
@@ -51,284 +59,151 @@ export default async function OurStoryPage() {
     <main id="main-content">
       <Nav />
 
-      {/* ── HERO ─────────────────────────────────────────────────────── */}
-      <section
-        className="pt-40 pb-16 md:pt-48 md:pb-24 relative overflow-hidden"
-        style={{ minHeight: 520 }}
-      >
-        <Image
-          src="/images/museum-rendering.jpg"
-          alt="Artistic rendering of the Tryon History Museum at 26 Maple Street"
-          fill
-          sizes="100vw"
-          className="object-cover object-center"
-          priority
-        />
-        <div
-          className="absolute inset-0"
-          style={{ background: "rgba(42,42,42,0.88)" }}
-        />
-        <div className="relative z-10 max-w-[1200px] mx-auto px-5 md:px-8 w-full">
-          <div
-            className="font-body text-[11px] uppercase tracking-[0.35em] mb-6"
-            style={{ color: GOLD }}
-          >
-            Our Story
-          </div>
-          <h1
-            className="font-display font-light leading-[1.1] max-w-3xl m-0"
-            style={{ fontSize: "clamp(30px, 5vw, 62px)", color: CREAM }}
-          >
-            A town this storied deserved
-            <br />
-            <span className="italic font-semibold">
-              a place to keep its stories.
-            </span>
-          </h1>
-        </div>
-      </section>
-
-      {/* ── FOUNDING ─────────────────────────────────────────────────── */}
-      <section className="py-24 md:py-32" style={{ background: CREAM }}>
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-start">
-
-            {/* Left: Narrative */}
+      {/* ── OPENING SPREAD ───────────────────────────────────────────── */}
+      <section className="bg-brand-cream pt-36 pb-20 md:pt-44 md:pb-24">
+        <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
             <div>
-              <div
-                className="font-body text-[11px] uppercase tracking-[0.3em] mb-4"
-                style={{ color: GOLD }}
-              >
-                Est. 2013
-              </div>
-              <h2
-                className="font-display font-light leading-[1.15] mb-10"
-                style={{ fontSize: "clamp(26px, 3.5vw, 44px)", color: CHARCOAL }}
-              >
-                Built by the People
-                <br />
+              <div className="flex items-center gap-4">
+                <p className="m-0 font-brand-body text-[11px] font-semibold uppercase tracking-[0.28em] text-brand-heritage">
+                  Our Story
+                </p>
                 <span
-                  className="italic font-semibold"
-                  style={{ color: FOREST_GREEN }}
-                >
-                  Who Loved This Place
+                  aria-hidden="true"
+                  className="h-px w-16 bg-tryon-gold/70"
+                />
+              </div>
+              <h1 className="m-0 mt-8 font-brand-display text-[clamp(38px,5vw,62px)] font-normal leading-[1.12] text-brand-ink">
+                A town this storied deserved a place to keep{" "}
+                <em>its stories.</em>
+              </h1>
+            </div>
+
+            <figure className="m-0">
+              <div className="relative aspect-[800/557] w-full">
+                <Image
+                  src="/images/museum-rendering.jpg"
+                  alt="Watercolor rendering of the Tryon Historical Museum storefront at 26 Maple Street"
+                  fill
+                  sizes="(min-width: 1024px) 560px, 100vw"
+                  className="object-contain"
+                  priority
+                />
+              </div>
+              <figcaption className="mt-5 flex items-center justify-center gap-4">
+                <span
+                  aria-hidden="true"
+                  className="h-px w-12 bg-tryon-gold/70"
+                />
+                <span className="font-display text-lg italic text-brand-ink/75">
+                  26 Maple Street, Tryon
                 </span>
-              </h2>
-              <div
-                className="font-body leading-[1.9] space-y-6"
-                style={{ fontSize: 17, color: "rgba(42,42,42,0.78)" }}
-              >
-                <p className="m-0">
-                  In August 2013, a group of Tryon residents gathered
-                  with a shared conviction: that this town&apos;s story was too
-                  important to leave untold — and too particular to be told by
-                  anyone but the people who had lived it.
-                </p>
-                <p className="m-0">
-                  They formed a board, borrowed space under the Tryon Downtown
-                  Development Association, and began the patient work of building
-                  something lasting. Not a grand institution imposed from the
-                  outside, but a local museum rooted in memory, artifact, and
-                  community.
-                </p>
-                <p className="m-0">
-                  It took two years. In June 2015, the board secured a
-                  1,500-square-foot space at 26 Maple Street — the former home of
-                  the Tryon Painters &amp; Sculptors Gallery, a fitting
-                  inheritance for a building that had always held Tryon&apos;s
-                  creative spirit.
-                </p>
-              </div>
-            </div>
-
-            {/* Right: Rendering image */}
-            <div className="lg:pt-16">
-              <div
-                className="relative overflow-hidden"
-                style={{
-                  border: "1px solid rgba(184,149,106,0.22)",
-                  boxShadow:
-                    "0 8px 40px rgba(42,42,42,0.1), 0 2px 8px rgba(42,42,42,0.06)",
-                }}
-              >
-                <div className="relative aspect-[3/2]">
-                  <Image
-                    src="/images/museum-rendering.jpg"
-                    alt="Artistic rendering of the Tryon History Museum at 26 Maple Street"
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                    className="object-cover"
-                  />
-                </div>
-              </div>
-              <p
-                className="font-body text-[13px] italic mt-4 m-0"
-                style={{ color: GOLD, letterSpacing: "0.02em" }}
-              >
-                Artistic rendering of the museum at 26 Maple Street
-              </p>
-            </div>
-
+                <span
+                  aria-hidden="true"
+                  className="h-px w-12 bg-tryon-gold/70"
+                />
+              </figcaption>
+            </figure>
           </div>
         </div>
       </section>
 
-      {/* ── OPENING DAY ──────────────────────────────────────────────── */}
-      <section
-        className="py-28 md:py-40"
-        style={{ background: FOREST_GREEN }}
-      >
-        <div className="max-w-[760px] mx-auto px-5 md:px-8 text-center">
-          <div
-            className="font-body text-[11px] uppercase tracking-[0.35em] mb-10"
-            style={{ color: GOLD }}
-          >
-            September 26, 2015
-          </div>
-          <blockquote
-            className="font-display italic font-light leading-[1.25] m-0 mb-10"
-            style={{ fontSize: "clamp(26px, 4vw, 50px)", color: CREAM }}
-          >
-            &ldquo;The doors opened on a Saturday evening in September.
-            Tryon came out.&rdquo;
-          </blockquote>
-          <div
-            className="mx-auto mb-10"
-            style={{
-              width: 48,
-              height: 1,
-              background: `rgba(184,149,106,0.5)`,
-            }}
-          />
-          <p
-            className="font-body leading-[1.85] m-0"
-            style={{ fontSize: 17, color: "rgba(250,248,245,0.72)" }}
-          >
-            The museum officially welcomed the public on September 26, 2015,
-            with a community reception at 26 Maple Street. What had begun as a
-            conversation among neighbors two years earlier had become a place —
-            a real institution with walls, artifacts, and a mission.
-          </p>
-        </div>
-      </section>
-
-      {/* ── WHAT WE HOLD ─────────────────────────────────────────────── */}
-      <section className="py-24 md:py-32" style={{ background: CREAM }}>
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8">
-          <div className="text-center mb-16 md:mb-20">
-            <div
-              className="font-body text-[11px] uppercase tracking-[0.3em] mb-4"
-              style={{ color: GOLD }}
-            >
-              Our Mission
-            </div>
+      {/* ── FOUNDING TIMELINE ────────────────────────────────────────── */}
+      <Section bg="cream" aria-labelledby="founding-heading">
+        <div
+          aria-hidden="true"
+          className="mb-14 h-px bg-brand-ink/15 md:mb-18"
+        />
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
+          <div>
             <h2
-              className="font-display font-light m-0"
-              style={{ fontSize: "clamp(26px, 3.5vw, 44px)", color: CHARCOAL }}
+              id="founding-heading"
+              className="m-0 max-w-[14ch] font-brand-display text-[clamp(30px,3.6vw,44px)] font-normal leading-[1.15] text-brand-ink"
             >
-              What We{" "}
-              <span
-                className="italic font-semibold"
-                style={{ color: FOREST_GREEN }}
-              >
-                Hold
-              </span>
+              Built by the people who loved this place
             </h2>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-14">
-            {pillars.map((col) => (
-              <div key={col.heading}>
-                <div
-                  className="mb-7"
-                  style={{ width: 36, height: 2, background: GOLD }}
-                />
-                <h3
-                  className="font-display text-[22px] font-semibold leading-snug mb-4"
-                  style={{ color: CHARCOAL }}
-                >
-                  {col.heading}
-                </h3>
-                <p
-                  className="font-body text-[15px] leading-[1.85] m-0"
-                  style={{ color: "rgba(42,42,42,0.68)" }}
-                >
-                  {col.body}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── BY THE NUMBERS ───────────────────────────────────────────── */}
-      <section className="py-16 md:py-20" style={{ background: "#FFFDF9" }}>
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8">
-          <div style={{ height: 1, background: `rgba(184,149,106,0.35)` }} />
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center py-14 md:py-16">
-            {stats.map((item) => (
-              <div key={item.label}>
-                <div
-                  className="font-display font-light leading-none mb-3"
-                  style={{
-                    fontSize: "clamp(24px, 3.5vw, 46px)",
-                    color: GOLD,
-                  }}
-                >
-                  {item.stat}
-                </div>
-                <div
-                  className="font-body text-[11px] uppercase tracking-[0.2em]"
-                  style={{ color: CHARCOAL }}
-                >
-                  {item.label}
-                </div>
-              </div>
-            ))}
-          </div>
-          <div style={{ height: 1, background: `rgba(184,149,106,0.35)` }} />
-        </div>
-      </section>
-
-      {/* ── CTA STRIP ────────────────────────────────────────────────── */}
-      <section className="py-20 md:py-24" style={{ background: CREAM }}>
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {ctas.map((cta) => (
-              <a
-                key={cta.href}
-                href={cta.href}
-                className="group block no-underline text-center py-10 px-6 transition-all duration-300"
-                style={{
-                  border: "1px solid rgba(184,149,106,0.28)",
-                  background: "#FFFDF9",
-                }}
+          <dl className="m-0 divide-y divide-brand-ink/10 border-y border-brand-ink/10">
+            {timeline.map((entry) => (
+              <div
+                key={entry.date}
+                className="grid grid-cols-1 gap-1.5 py-6 md:grid-cols-[190px_1fr] md:gap-8 md:py-7"
               >
-                <div
-                  className="font-display text-[21px] font-semibold mb-2 transition-colors duration-300 group-hover:text-[#2C5530]"
-                  style={{ color: CHARCOAL }}
-                >
-                  {cta.label}
-                </div>
-                <div
-                  className="font-body text-[12px] uppercase tracking-[0.15em] mb-4"
-                  style={{ color: GOLD }}
-                >
-                  {cta.sub}
-                </div>
-                <div
-                  className="mx-auto transition-all duration-300 group-hover:w-10"
-                  style={{
-                    width: 24,
-                    height: 1,
-                    background: `rgba(184,149,106,0.5)`,
-                  }}
-                />
-              </a>
+                <dt className="font-brand-body text-[12px] font-semibold uppercase tracking-[0.14em] text-brand-heritage">
+                  {entry.date}
+                </dt>
+                <dd className="m-0 font-display text-[19px] leading-[1.6] text-brand-ink/80">
+                  {entry.text}
+                </dd>
+              </div>
             ))}
-          </div>
+          </dl>
         </div>
-      </section>
+      </Section>
+
+      {/* ── MAGAZINE FEATURE ─────────────────────────────────────────── */}
+      <BulletinFeature
+        variant="our-story"
+        photoAvailable={fs.existsSync(
+          path.join(
+            process.cwd(),
+            "public",
+            "images",
+            "future-for-the-past.jpg"
+          )
+        )}
+      />
+
+      {/* ── WHAT WE HOLD ─────────────────────────────────────────────── */}
+      <Section bg="parchment" aria-labelledby="hold-heading">
+        <div className="flex items-center gap-6">
+          <h2
+            id="hold-heading"
+            className="m-0 shrink-0 font-display text-[clamp(34px,4vw,52px)] font-medium italic leading-[1.15] text-brand-ink"
+          >
+            What we hold
+          </h2>
+          <span
+            aria-hidden="true"
+            className="h-px min-w-10 flex-1 bg-brand-ink/15"
+          />
+        </div>
+        <div className="mt-12 grid grid-cols-1 gap-10 md:mt-16 md:grid-cols-3 md:gap-0 md:divide-x md:divide-brand-ink/15">
+          {pillars.map((col, i) => (
+            <div
+              key={col.heading}
+              className={`border-t border-brand-ink/15 pt-8 first:border-t-0 first:pt-0 md:border-t-0 md:px-10 md:pt-0 ${
+                i === 0 ? "md:pl-0" : ""
+              } ${i === pillars.length - 1 ? "md:pr-0" : ""}`}
+            >
+              <h3 className="m-0 font-display text-[24px] font-semibold italic leading-snug text-brand-heritage">
+                {col.heading}
+              </h3>
+              <p className="m-0 mt-3 font-brand-body text-[15px] leading-[1.75] text-brand-ink/70">
+                {col.body}
+              </p>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      {/* ── CLOSING LINKS ────────────────────────────────────────────── */}
+      <Section bg="cream" className="py-14 md:py-16">
+        <nav
+          aria-label="Continue exploring"
+          className="flex flex-col items-center justify-center gap-5 border-t border-brand-ink/15 pt-10 sm:flex-row sm:gap-12"
+        >
+          {closingLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="font-brand-body text-[13px] font-semibold uppercase tracking-[0.12em] text-brand-ink/70 no-underline transition-colors hover:text-brand-heritage focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-heritage"
+            >
+              {link.label} &rarr;
+            </Link>
+          ))}
+        </nav>
+      </Section>
 
       <Footer siteSettings={siteSettings} />
     </main>
