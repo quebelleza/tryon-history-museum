@@ -53,14 +53,6 @@ const boardMembers = [
     bio: "Frances Parker is a true native of the Tryon area, having grown up on a peach farm off Blackstock Road in Landrum. After graduating from high school, she attended North Greenville College and went on to build a distinguished career as a paralegal, working for 33 years at a local law firm. Following a brief hiatus, she was recruited back into the legal field, where she continued her work for an additional seven years. Frances joined the Tryon History Museum Board in January 2024 and quickly became an invaluable resource. Her deep knowledge of the area, its people, and its history enriches the Museum\u2019s work and strengthens its connection to the community. Known for her warmth and approachability, it\u2019s often said that Frances is so friendly she could \u201ceven get along with the devil\u201d\u2014a quality that makes her a trusted presence and a true gem to all who know her.",
   },
   {
-    name: "Cinda Austin",
-    title: "Board Member",
-    term: "2027",
-    photo: "/board/cinda-austin.png",
-    bio: "Cinda left big city life and settled into Tryon 17 years ago. Her main interest is in bringing people together through local agriculture and food which was served in historic hotels and homes over our history. She served as the Food Coordinator for the very successful Farm-To-Trade event put on by TDDA. She is closely involved in promoting our local wineries. Her motto is \u201cEvery Table has a Story.\u201d Cinda is excited to help promote our local history by joining the board.",
-  },
-
-  {
     name: "Dr. Warren Carson",
     title: "Board Member",
     term: "2028",
