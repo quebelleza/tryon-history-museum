@@ -1,8 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
 import Nav from "@/components/Nav";
 import Hero from "@/components/Hero";
 import FeaturedStories from "@/components/FeaturedStories";
 import VisitMuseum from "@/components/VisitMuseum";
 import EventsSection from "@/components/EventsSection";
+import BulletinFeature from "@/components/BulletinFeature";
 import SupportSection from "@/components/SupportSection";
 import NewsletterSection from "@/components/NewsletterSection";
 import Footer from "@/components/Footer";
@@ -28,6 +31,16 @@ export default async function Home() {
       <FeaturedStories />
       <VisitMuseum siteSettings={siteSettings} />
       <EventsSection events={sanityEvents} />
+      <BulletinFeature
+        photoAvailable={fs.existsSync(
+          path.join(
+            process.cwd(),
+            "public",
+            "images",
+            "future-for-the-past.jpg"
+          )
+        )}
+      />
       <SupportSection sanityTiers={sanityTiers} />
       <NewsletterSection />
       <Footer siteSettings={siteSettings} />
