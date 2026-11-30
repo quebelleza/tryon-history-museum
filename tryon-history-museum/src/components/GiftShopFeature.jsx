@@ -26,7 +26,7 @@ export default function GiftShopFeature() {
           <div className="relative aspect-square w-full">
             <Image
               src="/images/shop/tee-ask-me-horse.png"
-              alt="White Museum tee printed with the 'Ask Me About the Horse' design — the Tryon History Museum seal in heritage red and gold"
+              alt="Heather navy Museum tee printed with the 'Ask Me About the Horse' design — the Tryon History Museum seal in heritage red and gold"
               fill
               className="object-contain drop-shadow-[0_10px_18px_rgba(34,34,34,0.16)]"
               sizes="(min-width: 1024px) 280px, 50vw"
