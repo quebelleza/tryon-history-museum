@@ -11,15 +11,15 @@ const textLinkClasses =
 
 const postcards = [
   {
-    src: "/images/shop/scenery-postcard-front.jpg",
+    src: "/images/shop/scenery-postcard-front.png",
     alt: "'Scenery near Tryon, N.C.' Scadin verse-card — a mountain view framed by pressed flowers, ferns, and hand-lettered script",
   },
   {
-    src: "/images/shop/pacolet-postcard-front.jpg",
+    src: "/images/shop/pacolet-postcard-front.png",
     alt: "'Along the Banks of the Pacolet' Scadin verse-card — a riverside photograph with a color-tinted pressed flower and a hand-lettered verse",
   },
   {
-    src: "/images/shop/logcabin-postcard-front.jpg",
+    src: "/images/shop/logcabin-postcard-front.png",
     alt: "'Log Cabin Inn, Tryons, N.C.' Scadin postcard — the inn's porch photographed among bare trees, framed by a fern frond and pale blossoms",
   },
 ];
@@ -55,22 +55,22 @@ export default function GiftShopSection() {
 
             {/* Layered postcard treatment */}
             <div className="relative mx-auto w-full max-w-[540px] pb-10">
-              <div className="relative aspect-square w-[88%] rotate-[-2deg] overflow-hidden border border-brand-ink/10 bg-white shadow-[0_10px_30px_rgba(34,34,34,0.10)]">
+              <div className="relative aspect-square w-[88%] rotate-[-2deg]">
                 <Image
-                  src="/images/shop/scenery-postcard-pair.jpg"
+                  src="/images/shop/scenery-postcard-pair.png"
                   alt="Front and back of the 'Scenery near Tryon, N.C.' Scadin reproduction postcard — pressed flowers around a mountain view beside the hand-stamped 'Post Card' backing"
                   fill
-                  className="object-cover"
+                  className="object-contain drop-shadow-[0_14px_24px_rgba(34,34,34,0.16)]"
                   sizes="(min-width: 1024px) 470px, 88vw"
                   priority
                 />
               </div>
-              <div className="absolute bottom-0 right-0 aspect-square w-[46%] rotate-[4deg] overflow-hidden border border-brand-ink/10 bg-white shadow-[0_8px_24px_rgba(34,34,34,0.14)]">
+              <div className="absolute bottom-0 right-0 aspect-square w-[46%] rotate-[4deg]">
                 <Image
-                  src="/images/shop/pacolet-postcard-front.jpg"
+                  src="/images/shop/pacolet-postcard-front.png"
                   alt="'Along the Banks of the Pacolet' Scadin verse-card with a hand-lettered poem beneath a riverside photograph"
                   fill
-                  className="object-cover"
+                  className="object-contain drop-shadow-[0_10px_20px_rgba(34,34,34,0.18)]"
                   sizes="(min-width: 1024px) 250px, 46vw"
                   priority
                 />
@@ -113,13 +113,13 @@ export default function GiftShopSection() {
             {postcards.map((card) => (
               <div
                 key={card.src}
-                className="relative aspect-square overflow-hidden border border-brand-ink/10 bg-white"
+                className="relative aspect-square"
               >
                 <Image
                   src={card.src}
                   alt={card.alt}
                   fill
-                  className="object-cover"
+                  className="object-contain drop-shadow-[0_8px_16px_rgba(34,34,34,0.14)]"
                   sizes="(min-width: 1024px) 220px, 30vw"
                 />
               </div>

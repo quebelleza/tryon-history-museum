@@ -14,21 +14,21 @@ export default function GiftShopFeature() {
       <div className="grid grid-cols-1 items-center gap-10 md:gap-14 lg:grid-cols-2 lg:gap-20">
         {/* Product pair */}
         <div className="grid grid-cols-2 gap-4 md:gap-6">
-          <div className="relative aspect-square w-full overflow-hidden border border-brand-ink/10 bg-white">
+          <div className="relative aspect-square w-full">
             <Image
-              src="/images/shop/scenery-postcard-front.jpg"
+              src="/images/shop/scenery-postcard-front.png"
               alt="'Scenery near Tryon, N.C.' Scadin reproduction postcard — a mountain view framed by pressed flowers, ferns, and hand-lettered script"
               fill
-              className="object-cover"
+              className="object-contain drop-shadow-[0_10px_18px_rgba(34,34,34,0.16)]"
               sizes="(min-width: 1024px) 280px, 50vw"
             />
           </div>
-          <div className="relative aspect-square w-full overflow-hidden border border-brand-ink/10 bg-white">
+          <div className="relative aspect-square w-full">
             <Image
-              src="/images/shop/tee-ask-me-horse.jpg"
+              src="/images/shop/tee-ask-me-horse.png"
               alt="White Museum tee printed with the 'Ask Me About the Horse' design — the Tryon History Museum seal in heritage red and gold"
               fill
-              className="object-cover"
+              className="object-contain drop-shadow-[0_10px_18px_rgba(34,34,34,0.16)]"
               sizes="(min-width: 1024px) 280px, 50vw"
             />
           </div>
