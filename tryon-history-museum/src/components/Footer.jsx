@@ -12,7 +12,8 @@ const footerLinks = [
       { name: "Exhibits", href: "/exhibits" },
       { name: "History Bits", href: "/history-bits" },
       { name: "Tales of Tryon", href: "/tales-of-tryon" },
-      { name: "Gift Shop", href: "/gift-shop" },
+      { name: "Shop online", href: "https://shop.tryonhistorymuseum.org/" },
+      { name: "Visit the gift shop", href: "/gift-shop" },
     ],
   },
   {

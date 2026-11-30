@@ -64,12 +64,24 @@ export default function GiftShopSection() {
               <span className="italic font-semibold">Gift Shop</span>
             </h1>
             <p
-              className="font-body text-[17px] leading-relaxed max-w-[540px] m-0"
+              className="font-body text-[17px] leading-relaxed max-w-[540px] m-0 mb-9"
               style={{ color: "rgba(255,255,255,0.6)" }}
             >
-              Books, memorabilia, local artisan goods, and more — available
-              in-store during regular museum hours.
+              Shop Scadin postcards and Museum apparel online, or visit our
+              gift shop at 26 Maple Street in downtown Tryon.
             </p>
+            <a
+              href="https://shop.tryonhistorymuseum.org/"
+              className="inline-block font-body text-[13px] font-semibold uppercase no-underline transition-all hover:brightness-110"
+              style={{
+                letterSpacing: "0.12em",
+                color: WARM_BLACK,
+                background: GOLD_ACCENT,
+                padding: "14px 36px",
+              }}
+            >
+              Shop Online
+            </a>
           </FadeIn>
         </div>
       </section>
