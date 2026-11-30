@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { Play, X, ArrowUpRight, Film } from "lucide-react";
 
 // ---------------------------------------------------------------------------
@@ -17,12 +17,12 @@ import { Play, X, ArrowUpRight, Film } from "lucide-react";
 // ---------------------------------------------------------------------------
 
 const THEMES = {
-  EASTSIDE: { label: "Eastside & African American History", color: "#8B4513" },
-  ARCHITECTURE: { label: "Architecture & Design", color: "#4A5D3A" },
-  EQUESTRIAN: { label: "Equestrian Heritage", color: "#6B4423" },
-  LITERARY: { label: "Literary & Arts", color: "#2F4858" },
-  VOICES: { label: "Tryon Voices", color: "#7B3F00" },
-  FOUNDING: { label: "Founding & Early Tryon", color: "#3D2817" },
+  EASTSIDE: { label: "Eastside & African American History" },
+  ARCHITECTURE: { label: "Architecture & Design" },
+  EQUESTRIAN: { label: "Equestrian Heritage" },
+  LITERARY: { label: "Literary & Arts" },
+  VOICES: { label: "Tryon Voices" },
+  FOUNDING: { label: "Founding & Early Tryon" },
 };
 
 const lectures = [
@@ -379,84 +379,59 @@ const lectures = [
 
 // ---------------------------------------------------------------------------
 
-function Badge({ themeKey }) {
+function ThemeEyebrow({ themeKey }) {
   const theme = THEMES[themeKey];
   if (!theme) return null;
-  return (
-    <span
-      className="inline-flex items-center text-[10px] tracking-[0.15em] uppercase px-2 py-1 border"
-      style={{
-        color: theme.color,
-        borderColor: theme.color,
-        backgroundColor: `${theme.color}0D`,
-      }}
-    >
-      {theme.label}
-    </span>
-  );
+  return <>{theme.label}</>;
 }
 
 function LectureCard({ lecture, onOpen }) {
   const thumb = `https://img.youtube.com/vi/${lecture.youtubeId}/hqdefault.jpg`;
   return (
     <article
-      className="group cursor-pointer flex flex-col"
+      className="group flex cursor-pointer flex-col"
       onClick={() => onOpen(lecture)}
     >
-      <div className="relative overflow-hidden bg-stone-200 aspect-[16/10] border border-stone-300">
+      <div className="relative aspect-[16/10] overflow-hidden border border-brand-ink/10 bg-brand-parchment">
         <img
           src={thumb}
           alt=""
-          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <div className="w-16 h-16 rounded-full bg-white/95 flex items-center justify-center shadow-xl">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
+        <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-cream/95 shadow-xl">
             <Play
-              className="w-6 h-6 text-stone-900"
+              className="h-6 w-6 text-brand-ink"
               fill="currentColor"
               strokeWidth={0}
             />
           </div>
         </div>
-        <div className="absolute bottom-3 left-3 right-3 flex flex-wrap gap-1">
-          {lecture.themes.map((t) => (
-            <Badge key={t} themeKey={t} />
-          ))}
-        </div>
       </div>
 
-      <div className="pt-4 pb-6 flex-1 flex flex-col">
-        <div
-          className="text-[11px] tracking-[0.2em] uppercase text-stone-500 mb-2"
-          style={{ fontFamily: "'DM Sans', sans-serif" }}
-        >
-          {lecture.date}
-        </div>
-        <h3
-          className="text-xl leading-tight text-stone-900 mb-1 group-hover:text-amber-900 transition-colors"
-          style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 500 }}
-        >
+      <div className="flex flex-1 flex-col pb-6 pt-5">
+        <p className="m-0 mb-2 font-brand-secondary text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-heritage">
+          {lecture.date} &middot;{" "}
+          {lecture.themes.map((t, i) => (
+            <React.Fragment key={t}>
+              {i > 0 && " · "}
+              <ThemeEyebrow themeKey={t} />
+            </React.Fragment>
+          ))}
+        </p>
+        <h3 className="m-0 mb-1 font-brand-display text-2xl font-normal leading-[1.2] text-brand-ink transition-colors group-hover:text-brand-heritage">
           {lecture.title}
         </h3>
         {lecture.subtitle && (
-          <p
-            className="text-sm italic text-stone-600 mb-2"
-            style={{ fontFamily: "'Cormorant Garamond', serif" }}
-          >
+          <p className="m-0 mb-2 font-display text-lg italic leading-snug text-brand-ink/70">
             {lecture.subtitle}
           </p>
         )}
-        <p
-          className="text-sm text-stone-600 mb-3"
-          style={{ fontFamily: "'DM Sans', sans-serif" }}
-        >
+        <p className="m-0 mb-3 font-brand-body text-[13px] uppercase tracking-[0.08em] text-brand-ink/55">
           {lecture.speaker}
         </p>
-        <p
-          className="text-sm text-stone-700 leading-relaxed line-clamp-3 flex-1"
-          style={{ fontFamily: "'DM Sans', sans-serif" }}
-        >
+        <p className="m-0 line-clamp-3 flex-1 font-brand-body text-[15px] leading-[1.7] text-brand-ink/65">
           {lecture.description}
         </p>
       </div>
@@ -465,22 +440,32 @@ function LectureCard({ lecture, onOpen }) {
 }
 
 function LectureModal({ lecture, onClose }) {
+  useEffect(() => {
+    if (!lecture) return;
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lecture, onClose]);
+
   if (!lecture) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={lecture.title}
     >
       <div
-        className="relative w-full max-w-5xl bg-stone-50 shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="relative max-h-[90vh] w-full max-w-5xl overflow-y-auto bg-brand-cream shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 w-10 h-10 flex items-center justify-center bg-white/90 hover:bg-white shadow-md rounded-full transition-colors"
+          className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 shadow-md transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-brand-heritage"
           aria-label="Close"
         >
-          <X className="w-5 h-5 text-stone-800" />
+          <X className="h-5 w-5 text-brand-ink" />
         </button>
 
         <div className="aspect-video bg-black">
@@ -489,50 +474,33 @@ function LectureModal({ lecture, onClose }) {
             title={lecture.title}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
-            className="w-full h-full"
+            className="h-full w-full"
           />
         </div>
 
         <div className="px-8 py-8 md:px-12 md:py-10">
-          <div className="flex flex-wrap gap-2 mb-4">
-            {lecture.themes.map((t) => (
-              <Badge key={t} themeKey={t} />
+          <p className="m-0 mb-3 font-brand-secondary text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-heritage">
+            {lecture.date} &middot;{" "}
+            {lecture.themes.map((t, i) => (
+              <React.Fragment key={t}>
+                {i > 0 && " · "}
+                <ThemeEyebrow themeKey={t} />
+              </React.Fragment>
             ))}
-          </div>
-          <div
-            className="text-xs tracking-[0.2em] uppercase text-stone-500 mb-3"
-            style={{ fontFamily: "'DM Sans', sans-serif" }}
-          >
-            {lecture.date}
-          </div>
-          <h2
-            className="text-3xl md:text-4xl text-stone-900 leading-tight mb-2"
-            style={{
-              fontFamily: "'Cormorant Garamond', serif",
-              fontWeight: 500,
-            }}
-          >
+          </p>
+          <h2 className="m-0 mb-2 font-brand-display text-3xl font-normal leading-tight text-brand-ink md:text-4xl">
             {lecture.title}
           </h2>
           {lecture.subtitle && (
-            <p
-              className="text-xl italic text-stone-600 mb-4"
-              style={{ fontFamily: "'Cormorant Garamond', serif" }}
-            >
+            <p className="m-0 mb-4 font-display text-xl italic text-brand-ink/70">
               {lecture.subtitle}
             </p>
           )}
-          <p
-            className="text-base text-stone-700 mb-6"
-            style={{ fontFamily: "'DM Sans', sans-serif" }}
-          >
+          <p className="m-0 mb-6 font-brand-body text-sm uppercase tracking-[0.08em] text-brand-ink/60">
             {lecture.speaker}
           </p>
-          <div className="w-16 h-px bg-stone-300 mb-6" />
-          <p
-            className="text-lg text-stone-800 leading-relaxed"
-            style={{ fontFamily: "'DM Sans', sans-serif" }}
-          >
+          <div className="mb-6 h-px w-16 bg-tryon-gold/70" />
+          <p className="m-0 font-brand-body text-base leading-[1.8] text-brand-ink/80">
             {lecture.description}
           </p>
         </div>
@@ -563,144 +531,95 @@ export default function TalesOfTryonSection() {
   const latestYear = Math.max(...lectures.map((l) => l.year));
 
   return (
-    <div className="min-h-screen bg-stone-50">
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@300;400;500;600&display=swap');
-        .line-clamp-3 {
-          display: -webkit-box;
-          -webkit-line-clamp: 3;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-        }
-      `}</style>
-
+    <div className="min-h-screen bg-brand-cream">
       {/* Hero */}
-      <section className="relative bg-stone-900 text-stone-50 overflow-hidden">
-        <div
-          className="absolute inset-0 opacity-20"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 20% 30%, rgba(184,149,106,0.4), transparent 50%), radial-gradient(circle at 80% 70%, rgba(44,85,48,0.3), transparent 50%)",
-          }}
-        />
-        <div className="relative max-w-7xl mx-auto px-6 md:px-12 pt-36 pb-20 md:pt-44 md:pb-28">
-          <h1
-            className="text-5xl md:text-7xl lg:text-8xl leading-[0.95] mb-6 max-w-5xl"
-            style={{
-              fontFamily: "'Cormorant Garamond', serif",
-              fontWeight: 500,
-            }}
-          >
-            Tales of <span className="italic text-amber-200/90">Tryon</span>
+      <section className="bg-brand-cream pt-36 pb-14 md:pt-44 md:pb-16">
+        <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
+          <p className="m-0 mb-4 font-brand-secondary text-[11px] font-semibold uppercase tracking-[0.28em] text-brand-heritage">
+            Tryon History Museum
+          </p>
+          <h1 className="m-0 font-brand-display text-[clamp(38px,5.5vw,60px)] font-normal leading-[1.1] text-brand-ink">
+            Tales of Tryon
           </h1>
-          <div
-            className="text-xs tracking-[0.3em] uppercase text-amber-200/80 mb-8"
-            style={{ fontFamily: "'DM Sans', sans-serif" }}
-          >
-            An archive of the Tryon History Museum lecture series
-          </div>
-          <p
-            className="text-lg md:text-xl text-stone-300 leading-relaxed max-w-2xl mb-10"
-            style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 300 }}
-          >
+          <p className="m-0 mt-4 font-brand-display text-[clamp(19px,2.2vw,25px)] italic leading-[1.35] text-brand-heritage">
+            An archive of the Museum&rsquo;s lecture series
+          </p>
+          <p className="m-0 mt-6 max-w-[620px] font-brand-body text-base leading-[1.75] text-brand-ink/75">
             A growing archive of conversations with historians, residents, and
             scholars — recorded in Tryon, drawn from memory and research, and
             preserved here for anyone who wants to listen.
           </p>
-          <div className="flex items-center gap-8 text-sm text-stone-400">
-            <div className="flex items-center gap-2">
-              <Film className="w-4 h-4" />
-              <span style={{ fontFamily: "'DM Sans', sans-serif" }}>
-                {lectures.length} lectures · {earliestYear}–{latestYear}
-              </span>
-            </div>
-          </div>
+          <p className="m-0 mt-8 flex items-center gap-2 font-brand-body text-[13px] uppercase tracking-[0.12em] text-brand-ink/50">
+            <Film className="h-4 w-4" />
+            {lectures.length} lectures &middot; {earliestYear}&ndash;{latestYear}
+          </p>
         </div>
       </section>
 
       {/* Featured */}
       {featured && (
-        <section className="max-w-7xl mx-auto px-6 md:px-12 py-16 md:py-24">
-          <div
-            className="text-xs tracking-[0.3em] uppercase text-stone-500 mb-6"
-            style={{ fontFamily: "'DM Sans', sans-serif" }}
-          >
-            Most Recent
-          </div>
-          <div className="grid md:grid-cols-5 gap-8 md:gap-12">
-            <div
-              className="md:col-span-3 relative aspect-[16/10] bg-stone-200 border border-stone-300 cursor-pointer group overflow-hidden"
-              onClick={() => setSelectedLecture(featured)}
-            >
-              <img
-                src={`https://img.youtube.com/vi/${featured.youtubeId}/maxresdefault.jpg`}
-                alt=""
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-              <div className="absolute inset-0 flex items-center justify-center opacity-80 group-hover:opacity-100 transition-opacity">
-                <div className="w-20 h-20 rounded-full bg-white/95 flex items-center justify-center shadow-2xl">
-                  <Play
-                    className="w-7 h-7 text-stone-900 ml-1"
-                    fill="currentColor"
-                    strokeWidth={0}
-                  />
+        <section className="bg-brand-cream pb-16 md:pb-24">
+          <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
+            <p className="m-0 mb-6 font-brand-secondary text-[11px] font-semibold uppercase tracking-[0.28em] text-brand-heritage">
+              Most Recent
+            </p>
+            <div className="grid gap-8 md:grid-cols-5 md:gap-12">
+              <div
+                className="group relative aspect-[16/10] cursor-pointer overflow-hidden border border-brand-ink/10 bg-brand-parchment md:col-span-3"
+                onClick={() => setSelectedLecture(featured)}
+              >
+                <img
+                  src={`https://img.youtube.com/vi/${featured.youtubeId}/maxresdefault.jpg`}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+                <div className="absolute inset-0 flex items-center justify-center opacity-80 transition-opacity group-hover:opacity-100">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-cream/95 shadow-2xl">
+                    <Play
+                      className="ml-1 h-7 w-7 text-brand-ink"
+                      fill="currentColor"
+                      strokeWidth={0}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="md:col-span-2 flex flex-col justify-center">
-              <div className="flex flex-wrap gap-2 mb-4">
-                {featured.themes.map((t) => (
-                  <Badge key={t} themeKey={t} />
-                ))}
+              <div className="flex flex-col justify-center md:col-span-2">
+                <p className="m-0 mb-3 font-brand-secondary text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-heritage">
+                  {featured.date} &middot;{" "}
+                  {featured.themes.map((t, i) => (
+                    <React.Fragment key={t}>
+                      {i > 0 && " · "}
+                      <ThemeEyebrow themeKey={t} />
+                    </React.Fragment>
+                  ))}
+                </p>
+                <h2 className="m-0 mb-4 font-brand-display text-3xl font-normal leading-tight text-brand-ink md:text-4xl">
+                  {featured.title}
+                </h2>
+                <p className="m-0 mb-5 font-brand-body text-[13px] uppercase tracking-[0.08em] text-brand-ink/55">
+                  {featured.speaker}
+                </p>
+                <p className="m-0 mb-7 font-brand-body text-[15px] leading-[1.75] text-brand-ink/70">
+                  {featured.description}
+                </p>
+                <button
+                  onClick={() => setSelectedLecture(featured)}
+                  className="inline-flex cursor-pointer items-center gap-2 self-start border-none border-b border-brand-heritage bg-transparent p-0 pb-1 font-brand-secondary text-[13px] font-semibold uppercase tracking-[0.12em] text-brand-heritage transition-colors hover:border-brand-ink hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-heritage"
+                >
+                  Watch lecture <ArrowUpRight className="h-4 w-4" />
+                </button>
               </div>
-              <div
-                className="text-xs tracking-[0.2em] uppercase text-stone-500 mb-3"
-                style={{ fontFamily: "'DM Sans', sans-serif" }}
-              >
-                {featured.date}
-              </div>
-              <h2
-                className="text-3xl md:text-4xl text-stone-900 leading-tight mb-4"
-                style={{
-                  fontFamily: "'Cormorant Garamond', serif",
-                  fontWeight: 500,
-                }}
-              >
-                {featured.title}
-              </h2>
-              <p
-                className="text-sm text-stone-600 mb-5"
-                style={{ fontFamily: "'DM Sans', sans-serif" }}
-              >
-                {featured.speaker}
-              </p>
-              <p
-                className="text-base text-stone-700 leading-relaxed mb-6"
-                style={{ fontFamily: "'DM Sans', sans-serif" }}
-              >
-                {featured.description}
-              </p>
-              <button
-                onClick={() => setSelectedLecture(featured)}
-                className="inline-flex items-center gap-2 text-sm tracking-[0.15em] uppercase text-stone-900 border-b border-stone-900 pb-1 self-start hover:gap-3 transition-all"
-                style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 500 }}
-              >
-                Watch lecture <ArrowUpRight className="w-4 h-4" />
-              </button>
             </div>
           </div>
         </section>
       )}
 
       {/* Filter Bar */}
-      <section className="border-y border-stone-300 bg-stone-100/60 sticky top-0 z-30 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-6 md:px-12 py-4 overflow-x-auto">
-          <div className="flex items-center gap-2 md:gap-4 min-w-max">
-            <span
-              className="text-xs tracking-[0.2em] uppercase text-stone-500 mr-2"
-              style={{ fontFamily: "'DM Sans', sans-serif" }}
-            >
+      <section className="sticky top-0 z-30 border-y border-brand-ink/10 bg-brand-cream/95 backdrop-blur-sm">
+        <div className="mx-auto w-full max-w-[1200px] overflow-x-auto px-5 py-4 md:px-8">
+          <div className="flex min-w-max items-center gap-2 md:gap-4">
+            <span className="mr-2 font-brand-body text-[12px] font-semibold uppercase tracking-[0.14em] text-brand-ink/45">
               Browse by
             </span>
             <FilterButton
@@ -723,45 +642,35 @@ export default function TalesOfTryonSection() {
       </section>
 
       {/* Grid */}
-      <section className="max-w-7xl mx-auto px-6 md:px-12 py-16 md:py-24">
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10 md:gap-12">
-          {filtered.map((lecture) => (
-            <LectureCard
-              key={lecture.slug}
-              lecture={lecture}
-              onOpen={setSelectedLecture}
-            />
-          ))}
-        </div>
-
-        {filtered.length === 0 && (
-          <div className="text-center py-20">
-            <p
-              className="text-lg text-stone-500"
-              style={{ fontFamily: "'Cormorant Garamond', serif" }}
-            >
-              No lectures in this category yet.
-            </p>
+      <section className="bg-brand-cream py-16 md:py-24">
+        <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
+          <div className="grid gap-10 md:grid-cols-2 md:gap-12 lg:grid-cols-3">
+            {filtered.map((lecture) => (
+              <LectureCard
+                key={lecture.slug}
+                lecture={lecture}
+                onOpen={setSelectedLecture}
+              />
+            ))}
           </div>
-        )}
+
+          {filtered.length === 0 && (
+            <div className="py-20 text-center">
+              <p className="m-0 font-brand-body text-[15px] text-brand-ink/50">
+                No lectures in this category yet.
+              </p>
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Sponsor */}
-      <section className="border-t border-stone-300 bg-stone-100/50">
-        <div className="max-w-7xl mx-auto px-6 md:px-12 py-16 text-center">
-          <div
-            className="text-xs tracking-[0.3em] uppercase text-stone-500 mb-4"
-            style={{ fontFamily: "'DM Sans', sans-serif" }}
-          >
+      <section className="bg-brand-parchment py-14 md:py-16">
+        <div className="mx-auto w-full max-w-[1200px] px-5 text-center md:px-8">
+          <p className="m-0 mb-4 font-brand-secondary text-[11px] font-semibold uppercase tracking-[0.28em] text-brand-heritage">
             Tales of Tryon is made possible by
-          </div>
-          <p
-            className="text-2xl md:text-3xl text-stone-800"
-            style={{
-              fontFamily: "'Cormorant Garamond', serif",
-              fontWeight: 500,
-            }}
-          >
+          </p>
+          <p className="m-0 font-brand-display text-2xl font-normal text-brand-ink md:text-3xl">
             The Polk County Community Foundation
           </p>
         </div>
@@ -779,19 +688,15 @@ function FilterButton({ label, count, active, onClick }) {
   return (
     <button
       onClick={onClick}
-      className={`whitespace-nowrap px-4 py-2 text-xs tracking-[0.1em] uppercase transition-all ${
+      aria-pressed={active}
+      className={`cursor-pointer whitespace-nowrap px-3 py-1.5 font-brand-body text-[12px] font-semibold uppercase tracking-[0.12em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-heritage ${
         active
-          ? "bg-stone-900 text-stone-50"
-          : "bg-transparent text-stone-600 hover:text-stone-900"
+          ? "border-b-2 border-brand-heritage text-brand-heritage"
+          : "border-b-2 border-transparent text-brand-ink/45 hover:text-brand-ink"
       }`}
-      style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 500 }}
     >
       {label}
-      <span
-        className={`ml-2 text-[10px] ${
-          active ? "text-stone-400" : "text-stone-400"
-        }`}
-      >
+      <span className="ml-1.5 text-[10px] font-normal text-brand-ink/40">
         {count}
       </span>
     </button>
