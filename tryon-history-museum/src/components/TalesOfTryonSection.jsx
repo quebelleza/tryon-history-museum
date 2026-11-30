@@ -27,6 +27,41 @@ const THEMES = {
 
 const lectures = [
   {
+    slug: "garden-club-visionaries-joy-soderquist",
+    title: "Nearly 100 Years of Tryon Garden Club Visionaries",
+    speaker: "Joy Soderquist, Tryon Garden Club Historian",
+    date: "September 2026",
+    year: 2026,
+    themes: ["FOUNDING", "VOICES"],
+    description:
+      "Joy Soderquist, the Tryon Garden Club's historian, honors the people who created and sustained the club from its early-1920s founding through its 1928 incorporation — recorded at the club's 98th anniversary celebration at FENCE.",
+    youtubeId: "OYUgZs15--E",
+    featured: true,
+  },
+  {
+    slug: "tryon-cemetery-oral-history",
+    title: "Tryon Cemetery Oral History",
+    subtitle: "Recorded at the Lanier Library",
+    speaker: "Ambrose Mills, Francis McCain, Jerry Soderquist & Alan Peoples; moderated by Joe McConnell",
+    date: "June 10, 2026",
+    year: 2026,
+    themes: ["VOICES"],
+    description:
+      "Four longtime residents, moderated by Joe McConnell, share the history and current status of the Tryon Cemetery on Markham Road — its stories, its keepers, and its place in the town's memory.",
+    youtubeId: "HSSPmvGA3nA",
+  },
+  {
+    slug: "vines-wines-history-sofia-lilly",
+    title: "Vines, Wines, & History",
+    speaker: "Sofia Lilly, Overmountain Vineyards",
+    date: "April 23, 2026",
+    year: 2026,
+    themes: ["FOUNDING", "VOICES"],
+    description:
+      "Sofia Lilly of Overmountain Vineyards revives one of the quieter chapters of Tryon's past — the vineyards, the growers, and the grapes that shaped these foothills long before the horses arrived.",
+    youtubeId: "6VREn1Cs9aM",
+  },
+  {
     slug: "dr-mc-palmer-country-doctor",
     title: "Dr. M.C. Palmer",
     subtitle: "A Country Doctor's Practice and Vision",
@@ -37,7 +72,6 @@ const lectures = [
     description:
       "Strat and Ellen Douglas share their memories of Dr. M.C. Palmer — a country doctor whose practice, vision, and presence shaped Tryon across a long career of service.",
     youtubeId: "jesJ4vqNmDA",
-    featured: true,
   },
   {
     slug: "emma-payne-erskine-andy-haynes",
@@ -340,7 +374,7 @@ const lectures = [
     themes: ["EASTSIDE", "VOICES"],
     description:
       "A special event honoring Harthorne Wingo — Tryon native, Polk County High School standout, and former New York Knicks forward who won an NBA championship in 1973. Included in the Tales of Tryon archive as a community tribute.",
-    youtubeId: "yI2LEnWsJpA",
+    youtubeId: "vuINqMaON3I",
   },
   {
     slug: "tank-waters-asst-fire-chief",
@@ -373,7 +407,7 @@ const lectures = [
     themes: ["VOICES"],
     description:
       "Gerald Pack, whose name recurs across this archive, shares his own stories and reflections on Tryon — recorded in 2018 at the Tryon History Museum.",
-    youtubeId: "vuINqMaON3I",
+    youtubeId: "yI2LEnWsJpA",
   },
 ];
 
