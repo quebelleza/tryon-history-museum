@@ -5,6 +5,7 @@ import Hero from "@/components/Hero";
 import FeaturedStories from "@/components/FeaturedStories";
 import VisitMuseum from "@/components/VisitMuseum";
 import EventsSection from "@/components/EventsSection";
+import GiftShopFeature from "@/components/GiftShopFeature";
 import BulletinFeature from "@/components/BulletinFeature";
 import SupportSection from "@/components/SupportSection";
 import NewsletterSection from "@/components/NewsletterSection";
@@ -30,6 +31,7 @@ export default async function Home() {
       <Hero siteSettings={siteSettings} />
       <FeaturedStories />
       <VisitMuseum siteSettings={siteSettings} />
+      <GiftShopFeature />
       <EventsSection events={sanityEvents} />
       <BulletinFeature
         photoAvailable={fs.existsSync(

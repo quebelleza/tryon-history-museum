@@ -17,7 +17,6 @@ const navItems = [
       { name: "Exhibits", href: "/exhibits" },
       { name: "History Bits", href: "/history-bits" },
       { name: "Tales of Tryon", href: "/tales-of-tryon" },
-      { name: "Gift Shop", href: "/gift-shop" },
     ],
   },
   {
@@ -40,6 +39,10 @@ const navItems = [
       { name: "Board Application", href: "/board-application" },
       { name: "Donate", href: "/donate" },
     ],
+  },
+  {
+    label: "Gift Shop",
+    href: "https://shop.tryonhistorymuseum.org/",
   },
 ];
 
@@ -113,8 +116,9 @@ export default function Nav() {
           </span>
         </a>
 
-        {/* Desktop nav — lg breakpoint keeps tablet widths uncrowded */}
-        <div className="hidden lg:flex items-center gap-5 xl:gap-7">
+        {/* Desktop nav — xl breakpoint keeps intermediate widths uncrowded
+            now that Gift Shop is a top-level item */}
+        <div className="hidden xl:flex items-center gap-7">
           {navItems.map((item) => (
             <div
               key={item.label}
@@ -224,7 +228,7 @@ export default function Nav() {
 
         {/* Mobile hamburger — ink, turns heritage red on hover/open */}
         <button
-          className={`lg:hidden flex items-center justify-center min-w-[44px] min-h-[44px] bg-transparent border-none cursor-pointer transition-colors ${
+          className={`xl:hidden flex items-center justify-center min-w-[44px] min-h-[44px] bg-transparent border-none cursor-pointer transition-colors ${
             mobileOpen ? "text-brand-heritage" : "text-brand-ink hover:text-brand-heritage"
           }`}
           onClick={() => setMobileOpen(!mobileOpen)}
@@ -258,7 +262,7 @@ export default function Nav() {
         <div
           id="mobile-menu"
           role="menu"
-          className="lg:hidden bg-brand-cream border-t border-brand-ink/10 px-5 pb-8 pt-4"
+          className="xl:hidden bg-brand-cream border-t border-brand-ink/10 px-5 pb-8 pt-4"
         >
           {navItems.map((item) => (
             <div key={item.label} className="mb-6">
