@@ -3,13 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
-import FadeIn from "@/components/FadeIn";
+import { Eyebrow } from "@/components/brand";
 import { historyBits, getBySlug } from "@/lib/historyBits";
 import { getSiteSettings } from "@/sanity/lib/siteSettings";
 
-const DEEP_RED = "#7B2D26";
-const GOLD_ACCENT = "#C4A35A";
-const WARM_BLACK = "#1A1311";
+const textLinkClasses =
+  "font-brand-secondary text-[13px] font-semibold uppercase tracking-[0.12em] text-brand-heritage no-underline border-b border-brand-heritage pb-1 transition-colors hover:text-brand-ink hover:border-brand-ink";
 
 export async function generateStaticParams() {
   return historyBits.map((a) => ({ slug: a.slug }));
@@ -38,57 +37,43 @@ export default async function HistoryBitPage({ params }) {
   const additionalImages = article.images ? article.images.slice(1) : [];
 
   return (
-    <main id="main-content" style={{ background: "#1A1311" }}>
+    <main id="main-content">
       <Nav />
 
       {/* ─── Hero ─── */}
-      <section
-        className="pt-24 pb-12 md:pt-28 md:pb-16 relative overflow-hidden"
-        style={{ background: "#1A1311" }}
-      >
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px)",
-          }}
-        />
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8 relative z-10">
-          <FadeIn>
-            <div
-              className="font-body text-[11px] uppercase mb-4"
-              style={{ letterSpacing: "0.3em", color: GOLD_ACCENT }}
-            >
-              {article.categoryLabel}
-            </div>
-            <h1 className="font-display text-4xl md:text-6xl lg:text-7xl font-light text-white leading-[1.05] m-0">
+      <section className="bg-brand-cream pt-32 pb-14 md:pt-40 md:pb-16">
+        <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
+          <div className="max-w-[820px]">
+            <Eyebrow>{article.categoryLabel}</Eyebrow>
+            <h1 className="m-0 font-brand-display text-[clamp(34px,5vw,58px)] font-normal leading-[1.1] text-brand-ink">
               {article.title}
             </h1>
-          </FadeIn>
+            <p className="m-0 mt-5 font-brand-display text-[clamp(18px,2.1vw,23px)] italic leading-[1.4] text-brand-heritage">
+              {article.excerpt}
+            </p>
+          </div>
         </div>
       </section>
 
       {/* ─── Article body ─── */}
-      <section style={{ background: "#FAF7F4" }}>
-        <div className="max-w-[720px] mx-auto px-5 md:px-8 py-16 md:py-24">
+      <section className="bg-brand-cream">
+        <div className="mx-auto w-full max-w-[720px] px-5 pb-16 md:px-8 md:pb-24">
           {/* Back link */}
           <Link
             href="/history-bits"
-            className="block font-body text-[13px] no-underline mb-8"
-            style={{ color: DEEP_RED }}
+            className={`mb-10 inline-block ${textLinkClasses}`}
           >
-            ← Back to History Bits
+            &larr; All History Bits
           </Link>
 
           {/* Lead image */}
-          <div className="relative w-full mb-10 overflow-hidden">
+          <div className="relative mb-10 aspect-[3/2] w-full overflow-hidden border border-brand-ink/10 bg-brand-parchment">
             <Image
               src={article.image}
               alt={article.title}
-              width={720}
-              height={480}
-              className="w-full object-cover"
-              style={{ maxHeight: 480 }}
+              fill
+              className="object-cover"
+              sizes="(max-width: 720px) 100vw, 720px"
               priority
             />
           </div>
@@ -97,8 +82,7 @@ export default async function HistoryBitPage({ params }) {
           {paragraphs.map((para, i) => (
             <p
               key={i}
-              className="font-body text-[16px] md:text-[17px] leading-[1.85] mb-6"
-              style={{ color: "rgba(26,19,17,0.8)" }}
+              className="mb-6 font-brand-body text-[16px] leading-[1.85] text-brand-ink/80 md:text-[17px]"
             >
               {para}
             </p>
@@ -106,12 +90,11 @@ export default async function HistoryBitPage({ params }) {
 
           {/* Additional images */}
           {additionalImages.length > 0 && (
-            <div className="grid grid-cols-2 gap-4 mt-12">
+            <div className="mt-12 grid grid-cols-2 gap-4">
               {additionalImages.map((src, i) => (
                 <div
                   key={i}
-                  className="relative w-full overflow-hidden"
-                  style={{ aspectRatio: "4/3" }}
+                  className="relative aspect-[4/3] w-full overflow-hidden border border-brand-ink/10 bg-brand-parchment"
                 >
                   <Image
                     src={src}
@@ -129,66 +112,40 @@ export default async function HistoryBitPage({ params }) {
 
       {/* ─── More from category ─── */}
       {related.length > 0 && (
-        <section className="py-16" style={{ background: "#FFFDF9" }}>
-          <div className="max-w-[1200px] mx-auto px-5 md:px-8">
-            <div
-              className="font-body text-[11px] uppercase mb-8"
-              style={{ letterSpacing: "0.3em", color: GOLD_ACCENT }}
-            >
-              More from {article.categoryLabel}
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <section className="bg-brand-parchment py-16 md:py-20">
+          <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
+            <Eyebrow>More from {article.categoryLabel}</Eyebrow>
+            <div className="mt-8 grid grid-cols-1 gap-10 sm:grid-cols-2 md:gap-12">
               {related.map((rel) => (
-                <FadeIn key={rel.slug}>
-                  <Link
-                    href={`/history-bits/${rel.slug}`}
-                    className="group block no-underline transition-all duration-200 hover:-translate-y-0.5"
-                    style={{
-                      background: "#FFFDF9",
-                      border: "1px solid rgba(26,19,17,0.08)",
-                      boxShadow: "0 1px 4px rgba(26,19,17,0.04)",
-                    }}
-                  >
-                    <div
-                      className="relative w-full overflow-hidden"
-                      style={{ aspectRatio: "4/3" }}
-                    >
+                <Link
+                  key={rel.slug}
+                  href={`/history-bits/${rel.slug}`}
+                  className="group block no-underline"
+                >
+                  <article>
+                    <div className="relative aspect-[3/2] w-full overflow-hidden border border-brand-ink/10 bg-brand-cream">
                       <Image
                         src={rel.image}
                         alt={rel.title}
                         fill
-                        className="object-cover"
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                         sizes="(max-width: 640px) 100vw, 50vw"
                       />
                     </div>
-                    <div className="p-6">
-                      <div
-                        className="font-body text-[10px] uppercase mb-2"
-                        style={{ letterSpacing: "0.18em", color: GOLD_ACCENT }}
-                      >
-                        {rel.categoryLabel}
-                      </div>
-                      <h2
-                        className="font-display text-[20px] font-semibold leading-[1.2] mb-3"
-                        style={{ color: WARM_BLACK }}
-                      >
-                        {rel.title}
-                      </h2>
-                      <p
-                        className="font-body text-[14px] leading-[1.7] mb-4"
-                        style={{ color: "rgba(26,19,17,0.6)" }}
-                      >
-                        {rel.excerpt}
-                      </p>
-                      <span
-                        className="font-body text-[13px]"
-                        style={{ color: DEEP_RED }}
-                      >
-                        Read more →
-                      </span>
-                    </div>
-                  </Link>
-                </FadeIn>
+                    <p className="mb-2 mt-5 font-brand-secondary text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-heritage">
+                      {rel.categoryLabel}
+                    </p>
+                    <h2 className="m-0 font-brand-display text-2xl font-normal leading-[1.2] text-brand-ink transition-colors group-hover:text-brand-heritage">
+                      {rel.title}
+                    </h2>
+                    <p className="mb-4 mt-3 line-clamp-3 font-brand-body text-[15px] leading-[1.7] text-brand-ink/65">
+                      {rel.excerpt}
+                    </p>
+                    <span className="font-brand-secondary text-[12px] font-semibold uppercase tracking-[0.14em] text-brand-heritage">
+                      Read the story &rarr;
+                    </span>
+                  </article>
+                </Link>
               ))}
             </div>
           </div>
