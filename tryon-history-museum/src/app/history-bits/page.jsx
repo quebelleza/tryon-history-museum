@@ -1,7 +1,7 @@
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
-import FadeIn from "@/components/FadeIn";
 import HistoryBitsGrid from "@/components/HistoryBitsGrid";
+import { Eyebrow } from "@/components/brand";
 import { getSiteSettings } from "@/sanity/lib/siteSettings";
 
 export const revalidate = 60;
@@ -12,45 +12,24 @@ export const metadata = {
     "Short stories, profiles, and curiosities from Tryon's past — drawn from the Tryon History Museum's archives.",
 };
 
-const GOLD_ACCENT = "#C4A35A";
-
 export default async function HistoryBitsPage() {
   const siteSettings = await getSiteSettings();
 
   return (
-    <main id="main-content" style={{ background: "#1A1311" }}>
+    <main id="main-content">
       <Nav />
 
       {/* ─── Hero ─── */}
-      <section
-        className="pt-32 pb-12 md:pt-40 md:pb-16 relative overflow-hidden"
-        style={{ background: "#1A1311" }}
-      >
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px)",
-          }}
-        />
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8 relative z-10">
-          <FadeIn>
-            <div
-              className="font-body text-[11px] uppercase mb-4"
-              style={{ letterSpacing: "0.3em", color: GOLD_ACCENT }}
-            >
-              Tryon History Museum
-            </div>
-            <h1 className="font-display text-4xl md:text-6xl lg:text-7xl font-light text-white leading-[1.05] mb-4">
-              History <span className="italic font-semibold">Bits</span>
-            </h1>
-            <p
-              className="font-body text-[17px] md:text-[18px] leading-[1.8] max-w-[580px] m-0"
-              style={{ color: "rgba(255,255,255,0.6)" }}
-            >
-              Short reads on the people, places, and moments that shaped Tryon &mdash; drawn from our archives.
-            </p>
-          </FadeIn>
+      <section className="bg-brand-cream pt-36 pb-14 md:pt-44 md:pb-16">
+        <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
+          <Eyebrow>Tryon History Museum</Eyebrow>
+          <h1 className="m-0 font-brand-display text-[clamp(38px,5.5vw,60px)] font-normal leading-[1.1] text-brand-ink">
+            History Bits
+          </h1>
+          <p className="m-0 mt-5 max-w-[620px] font-brand-body text-base leading-[1.75] text-brand-ink/75">
+            Short reads on the people, places, and moments that shaped Tryon
+            &mdash; drawn from our archives.
+          </p>
         </div>
       </section>
 
