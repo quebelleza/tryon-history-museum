@@ -92,9 +92,14 @@ export default function VisitSection({ siteSettings }) {
               docents might keep you a little longer. We certainly don&apos;t
               mind.
             </p>
-            <Link href="/exhibits" className={`mt-7 inline-block ${textLinkClasses}`}>
-              Explore Our Exhibits &rarr;
-            </Link>
+            <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4">
+              <Link href="/exhibits" className={textLinkClasses}>
+                Explore Our Exhibits &rarr;
+              </Link>
+              <Link href="/gift-shop" className={textLinkClasses}>
+                Visit the Gift Shop &rarr;
+              </Link>
+            </div>
           </div>
         </div>
       </section>
