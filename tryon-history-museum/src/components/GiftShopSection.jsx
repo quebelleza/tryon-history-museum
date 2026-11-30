@@ -1,181 +1,151 @@
-"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { Eyebrow, Section, ButtonLink } from "@/components/brand";
 
-import FadeIn from "./FadeIn";
+const SHOP_URL = "https://shop.tryonhistorymuseum.org/";
+const SCADIN_STORY_URL =
+  "https://tryondailybulletin.com/2026/10/01/a-glimpse-of-the-past-rediscovering-forgotten-iconic-images-by-r-henry-scadin/";
 
-const DEEP_RED = "#7B2D26";
-const WARM_BLACK = "#1A1311";
-const GOLD_ACCENT = "#C4A35A";
-const MUTED_RED = "#A8584F";
+const textLinkClasses =
+  "font-brand-secondary text-[13px] font-semibold uppercase tracking-[0.12em] text-brand-heritage no-underline border-b border-brand-heritage pb-1 transition-colors hover:text-brand-ink hover:border-brand-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-heritage";
 
-const shopCategories = [
+const postcards = [
   {
-    title: "Local History Books",
-    description:
-      "A curated selection of titles on Tryon, Polk County, and the Carolina foothills — from Civil War journals to equestrian heritage.",
-    icon: "📚",
+    src: "/images/shop/scenery-postcard-front.jpg",
+    alt: "'Scenery near Tryon, N.C.' Scadin verse-card — a mountain view framed by pressed flowers, ferns, and hand-lettered script",
   },
   {
-    title: "Tryon Memorabilia",
-    description:
-      "Postcards, prints, and keepsakes featuring historic photographs and landmarks from Tryon's past.",
-    icon: "🏛️",
+    src: "/images/shop/pacolet-postcard-front.jpg",
+    alt: "'Along the Banks of the Pacolet' Scadin verse-card — a riverside photograph with a color-tinted pressed flower and a hand-lettered verse",
   },
   {
-    title: "Artisan & Local Goods",
-    description:
-      "Handcrafted items from local artists and makers — perfect for gifts or a memento of your visit.",
-    icon: "🎨",
-  },
-  {
-    title: "Museum Merchandise",
-    description:
-      "Show your support with Tryon History Museum branded items including totes, caps, and apparel.",
-    icon: "🛍️",
+    src: "/images/shop/logcabin-postcard-front.jpg",
+    alt: "'Log Cabin Inn, Tryons, N.C.' Scadin postcard — the inn's porch photographed among bare trees, framed by a fern frond and pale blossoms",
   },
 ];
 
 export default function GiftShopSection() {
   return (
     <>
-      {/* Header */}
-      <section
-        className="pt-40 pb-16 md:pt-48 md:pb-20 relative overflow-hidden"
-        style={{
-          background: `linear-gradient(160deg, ${WARM_BLACK} 0%, #5C1F1A 50%, ${DEEP_RED} 100%)`,
-        }}
-      >
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px)",
-          }}
-        />
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8 relative z-10">
-          <FadeIn>
-            <div
-              className="font-body text-[11px] uppercase mb-4"
-              style={{ letterSpacing: "0.3em", color: GOLD_ACCENT }}
-            >
-              Take a Piece of History Home
+      {/* ── OPENING ──────────────────────────────────────────────────── */}
+      <section className="bg-brand-cream pt-36 pb-20 md:pt-44 md:pb-28">
+        <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
+          <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-2 lg:gap-20">
+            <div>
+              <Eyebrow>Take a Piece of History Home</Eyebrow>
+              <h1 className="m-0 font-brand-display text-[clamp(38px,5vw,58px)] font-normal leading-[1.1] text-brand-ink">
+                Museum Gift Shop
+              </h1>
+              <p className="m-0 mt-4 font-brand-display text-[clamp(19px,2.2vw,25px)] italic leading-[1.35] text-brand-heritage">
+                Help Tell Tryon&rsquo;s Story
+              </p>
+              <p className="m-0 mt-6 max-w-[520px] font-brand-body text-base leading-[1.75] text-brand-ink/75">
+                Shop Scadin postcards and Museum apparel online, or visit our
+                gift shop at 26 Maple Street in downtown Tryon.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-5">
+                <ButtonLink href={SHOP_URL} variant="primary">
+                  Shop Online
+                </ButtonLink>
+                <a href="#visit-shop" className={textLinkClasses}>
+                  Visit the Shop in Person
+                </a>
+              </div>
             </div>
-            <h1 className="font-display text-4xl md:text-6xl font-light text-white leading-[1.1] mb-6">
-              Museum{" "}
-              <span className="italic font-semibold">Gift Shop</span>
-            </h1>
-            <p
-              className="font-body text-[17px] leading-relaxed max-w-[540px] m-0 mb-9"
-              style={{ color: "rgba(255,255,255,0.6)" }}
-            >
-              Shop Scadin postcards and Museum apparel online, or visit our
-              gift shop at 26 Maple Street in downtown Tryon.
-            </p>
-            <a
-              href="https://shop.tryonhistorymuseum.org/"
-              className="inline-block font-body text-[13px] font-semibold uppercase no-underline transition-all hover:brightness-110"
-              style={{
-                letterSpacing: "0.12em",
-                color: WARM_BLACK,
-                background: GOLD_ACCENT,
-                padding: "14px 36px",
-              }}
-            >
-              Shop Online
-            </a>
-          </FadeIn>
+
+            {/* Layered postcard treatment */}
+            <div className="relative mx-auto w-full max-w-[540px] pb-10">
+              <div className="relative aspect-square w-[88%] rotate-[-2deg] overflow-hidden border border-brand-ink/10 bg-white shadow-[0_10px_30px_rgba(34,34,34,0.10)]">
+                <Image
+                  src="/images/shop/scenery-postcard-pair.jpg"
+                  alt="Front and back of the 'Scenery near Tryon, N.C.' Scadin reproduction postcard — pressed flowers around a mountain view beside the hand-stamped 'Post Card' backing"
+                  fill
+                  className="object-cover"
+                  sizes="(min-width: 1024px) 470px, 88vw"
+                  priority
+                />
+              </div>
+              <div className="absolute bottom-0 right-0 aspect-square w-[46%] rotate-[4deg] overflow-hidden border border-brand-ink/10 bg-white shadow-[0_8px_24px_rgba(34,34,34,0.14)]">
+                <Image
+                  src="/images/shop/pacolet-postcard-front.jpg"
+                  alt="'Along the Banks of the Pacolet' Scadin verse-card with a hand-lettered poem beneath a riverside photograph"
+                  fill
+                  className="object-cover"
+                  sizes="(min-width: 1024px) 250px, 46vw"
+                  priority
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Categories */}
-      <section className="py-16 md:py-24" style={{ background: "#FAF7F4" }}>
-        <div className="max-w-[1000px] mx-auto px-5 md:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-12">
-            {shopCategories.map((cat, i) => (
-              <FadeIn key={cat.title} delay={i * 0.08}>
-                <div
-                  className="p-6 md:p-8 h-full"
-                  style={{
-                    background: "#FFFDF9",
-                    border: "1px solid rgba(123,45,38,0.08)",
-                  }}
-                >
-                  <div className="text-3xl mb-4">{cat.icon}</div>
-                  <h3
-                    className="font-display text-xl font-semibold mb-2"
-                    style={{ color: WARM_BLACK }}
-                  >
-                    {cat.title}
-                  </h3>
-                  <p
-                    className="font-body text-[14px] leading-relaxed m-0"
-                    style={{ color: "rgba(26,19,17,0.6)" }}
-                  >
-                    {cat.description}
-                  </p>
-                </div>
-              </FadeIn>
+      {/* ── FEATURED STORY ───────────────────────────────────────────── */}
+      <Section bg="parchment" aria-labelledby="scadin-heading">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+          <div>
+            <h2
+              id="scadin-heading"
+              className="m-0 font-brand-display text-[clamp(28px,3.4vw,42px)] font-normal leading-[1.15] text-brand-ink"
+            >
+              The Scadin Postcards
+            </h2>
+            <p className="m-0 mt-6 font-display text-[clamp(17px,1.6vw,19px)] leading-[1.75] text-brand-ink/80">
+              In 2022, Susan Speight and John Vining made five trips to UNC
+              Asheville&rsquo;s Ramsey Library to examine R. Henry
+              Scadin&rsquo;s glass negatives. Among their finds were the
+              Wild-flower Verse-cards that Henry and his wife, Kate, created
+              more than a century ago. Cara Smithwick digitized selected
+              images from the collection. Three of the Scadins&rsquo; designs
+              are now available as reproduction postcards, with color added to
+              the flowers and foliage in 2026.
+            </p>
+            <div className="mt-8 flex flex-col items-start gap-5">
+              <a href={SCADIN_STORY_URL} className={textLinkClasses}>
+                Read the Story Behind the Postcards
+              </a>
+              <a href={SHOP_URL} className={textLinkClasses}>
+                Browse the Online Shop
+              </a>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3 self-center sm:gap-5">
+            {postcards.map((card) => (
+              <div
+                key={card.src}
+                className="relative aspect-square overflow-hidden border border-brand-ink/10 bg-white"
+              >
+                <Image
+                  src={card.src}
+                  alt={card.alt}
+                  fill
+                  className="object-cover"
+                  sizes="(min-width: 1024px) 220px, 30vw"
+                />
+              </div>
             ))}
           </div>
-
-          {/* Visit CTA */}
-          <FadeIn delay={0.3}>
-            <div
-              className="p-8 md:p-12 text-center"
-              style={{
-                background: "#FFFDF9",
-                border: "1px solid rgba(123,45,38,0.08)",
-              }}
-            >
-              <div
-                className="font-display text-2xl md:text-3xl font-semibold mb-4"
-                style={{ color: WARM_BLACK }}
-              >
-                Visit Us In Person
-              </div>
-              <p
-                className="font-body text-[15px] leading-relaxed max-w-[500px] mx-auto mb-2"
-                style={{ color: "rgba(26,19,17,0.6)" }}
-              >
-                Our gift shop is located inside the Tryon History Museum &
-                Visitor Center. Stop by during regular hours to browse our
-                full collection.
-              </p>
-              <p
-                className="font-body text-[14px] mb-8"
-                style={{ color: MUTED_RED }}
-              >
-                26 Maple Street, Tryon, NC 28782
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <a
-                  href="/#visit"
-                  className="inline-block font-body text-[13px] font-semibold uppercase no-underline transition-all hover:brightness-110"
-                  style={{
-                    letterSpacing: "0.12em",
-                    color: WARM_BLACK,
-                    background: GOLD_ACCENT,
-                    padding: "14px 36px",
-                  }}
-                >
-                  Plan Your Visit
-                </a>
-                <a
-                  href="mailto:info@tryonhistorymuseum.org?subject=Gift%20Shop%20Inquiry"
-                  className="inline-block font-body text-[13px] font-semibold uppercase no-underline transition-all hover:bg-black/5"
-                  style={{
-                    letterSpacing: "0.12em",
-                    color: WARM_BLACK,
-                    border: "1px solid rgba(26,19,17,0.2)",
-                    padding: "14px 36px",
-                  }}
-                >
-                  Email Us
-                </a>
-              </div>
-            </div>
-          </FadeIn>
         </div>
-      </section>
+      </Section>
+
+      {/* ── IN-PERSON VISIT ──────────────────────────────────────────── */}
+      <Section id="visit-shop" bg="cream" aria-labelledby="visit-shop-heading">
+        <div className="max-w-[680px]">
+          <h2
+            id="visit-shop-heading"
+            className="m-0 font-brand-display text-[clamp(28px,3.4vw,42px)] font-normal leading-[1.15] text-brand-ink"
+          >
+            Visit the gift shop
+          </h2>
+          <p className="m-0 mt-6 font-brand-body text-base leading-[1.75] text-brand-ink/75">
+            You&rsquo;ll find the gift shop inside the Tryon History Museum
+            &amp; Visitor Center at 26 Maple Street in downtown Tryon.
+          </p>
+          <Link href="/visit" className={`mt-7 inline-block ${textLinkClasses}`}>
+            Plan Your Visit &rarr;
+          </Link>
+        </div>
+      </Section>
     </>
   );
 }
