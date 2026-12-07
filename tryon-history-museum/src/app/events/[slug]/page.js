@@ -34,9 +34,9 @@ export default async function EventDetailPage({ params }) {
       <EventJsonLd events={[event]} />
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", url: "https://tryonhistorymuseum.org" },
-          { name: "Events", url: "https://tryonhistorymuseum.org/events" },
-          { name: event.title, url: `https://tryonhistorymuseum.org/events/${slug}` },
+          { name: "Home", url: "https://www.tryonhistorymuseum.org" },
+          { name: "Events", url: "https://www.tryonhistorymuseum.org/events" },
+          { name: event.title, url: `https://www.tryonhistorymuseum.org/events/${slug}` },
         ]}
       />
       <Nav />

@@ -14,11 +14,11 @@ export default function ModernistHomeTourPage() {
     <main id="main-content">
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", url: "https://tryonhistorymuseum.org" },
-          { name: "Events", url: "https://tryonhistorymuseum.org/events" },
+          { name: "Home", url: "https://www.tryonhistorymuseum.org" },
+          { name: "Events", url: "https://www.tryonhistorymuseum.org/events" },
           {
             name: "Modernist Home Tour",
-            url: "https://tryonhistorymuseum.org/events/modernist-home-tour",
+            url: "https://www.tryonhistorymuseum.org/events/modernist-home-tour",
           },
         ]}
       />

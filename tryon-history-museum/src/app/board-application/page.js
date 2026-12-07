@@ -14,8 +14,8 @@ export default function BoardApplicationPage() {
     <main id="main-content">
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", url: "https://tryonhistorymuseum.org" },
-          { name: "Board of Directors", url: "https://tryonhistorymuseum.org/board-application" },
+          { name: "Home", url: "https://www.tryonhistorymuseum.org" },
+          { name: "Board of Directors", url: "https://www.tryonhistorymuseum.org/board-application" },
         ]}
       />
       <Nav />

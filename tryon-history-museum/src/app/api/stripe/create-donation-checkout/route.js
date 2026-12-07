@@ -21,7 +21,7 @@ export async function POST(request) {
     );
   }
 
-  const origin = request.headers.get("origin") || "https://tryonhistorymuseum.org";
+  const origin = request.headers.get("origin") || "https://www.tryonhistorymuseum.org";
   const amountDollars = (amount / 100).toLocaleString("en-US", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,

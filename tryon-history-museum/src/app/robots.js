@@ -7,6 +7,6 @@ export default function robots() {
         disallow: ["/studio/", "/api/"],
       },
     ],
-    sitemap: "https://tryonhistorymuseum.org/sitemap.xml",
+    sitemap: "https://www.tryonhistorymuseum.org/sitemap.xml",
   };
 }

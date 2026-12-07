@@ -87,7 +87,7 @@ export function donationConfirmationEmail({ firstName, amount, paymentDate }) {
             <p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:rgba(26,19,17,0.4);margin:0;line-height:1.6;">
               Tryon History Museum · 26 Maple Street, Tryon NC 28782<br />
               <a href="mailto:info@tryonhistorymuseum.org" style="color:#C4A35A;text-decoration:none;">info@tryonhistorymuseum.org</a>
-              · <a href="https://tryonhistorymuseum.org" style="color:#C4A35A;text-decoration:none;">tryonhistorymuseum.org</a>
+              · <a href="https://www.tryonhistorymuseum.org" style="color:#C4A35A;text-decoration:none;">tryonhistorymuseum.org</a>
             </p>
           </td>
         </tr>

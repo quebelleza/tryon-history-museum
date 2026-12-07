@@ -78,7 +78,7 @@ function buildStaffAlert({ typeLabel, amount, donorLevel, name, email, memberId,
         </table>
         <p style="margin-top: 24px; font-size: 12px; color: #aaa;">
           Automated alert from tryonhistorymuseum.org —
-          <a href="https://tryonhistorymuseum.org/admin/dashboard" style="color: #7B2D26;">Admin dashboard</a>
+          <a href="https://www.tryonhistorymuseum.org/admin/dashboard" style="color: #7B2D26;">Admin dashboard</a>
         </p>
       </div>
     `,

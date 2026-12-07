@@ -42,7 +42,7 @@ export async function POST(request) {
   }
 
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-  const origin = request.headers.get("origin") || "https://tryonhistorymuseum.org";
+  const origin = request.headers.get("origin") || "https://www.tryonhistorymuseum.org";
 
   try {
     const session = await stripe.checkout.sessions.create({

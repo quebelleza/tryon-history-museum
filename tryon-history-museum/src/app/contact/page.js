@@ -14,8 +14,8 @@ export default function ContactPage() {
     <main id="main-content">
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", url: "https://tryonhistorymuseum.org" },
-          { name: "Contact Us", url: "https://tryonhistorymuseum.org/contact" },
+          { name: "Home", url: "https://www.tryonhistorymuseum.org" },
+          { name: "Contact Us", url: "https://www.tryonhistorymuseum.org/contact" },
         ]}
       />
       <Nav />

@@ -14,8 +14,8 @@ export default function DonatePage() {
     <main id="main-content">
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", url: "https://tryonhistorymuseum.org" },
-          { name: "Donate", url: "https://tryonhistorymuseum.org/donate" },
+          { name: "Home", url: "https://www.tryonhistorymuseum.org" },
+          { name: "Donate", url: "https://www.tryonhistorymuseum.org/donate" },
         ]}
       />
       <Nav />

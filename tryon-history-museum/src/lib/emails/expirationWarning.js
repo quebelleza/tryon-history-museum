@@ -37,7 +37,7 @@ export function expirationWarningEmail({ firstName, tier, expirationDate }) {
             <table cellpadding="0" cellspacing="0">
               <tr>
                 <td style="background:#C4A35A;padding:14px 32px;">
-                  <a href="https://tryonhistorymuseum.org/member/renew" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:bold;color:#1A1311;text-decoration:none;letter-spacing:0.08em;text-transform:uppercase;">
+                  <a href="https://www.tryonhistorymuseum.org/member/renew" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:bold;color:#1A1311;text-decoration:none;letter-spacing:0.08em;text-transform:uppercase;">
                     Renew My Membership
                   </a>
                 </td>
@@ -57,7 +57,7 @@ export function expirationWarningEmail({ firstName, tier, expirationDate }) {
             <p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:rgba(26,19,17,0.4);margin:0;line-height:1.6;">
               Tryon History Museum · 26 Maple Street, Tryon NC 28782<br />
               <a href="mailto:info@tryonhistorymuseum.org" style="color:#C4A35A;text-decoration:none;">info@tryonhistorymuseum.org</a>
-              · <a href="https://tryonhistorymuseum.org" style="color:#C4A35A;text-decoration:none;">tryonhistorymuseum.org</a>
+              · <a href="https://www.tryonhistorymuseum.org" style="color:#C4A35A;text-decoration:none;">tryonhistorymuseum.org</a>
             </p>
           </td>
         </tr>

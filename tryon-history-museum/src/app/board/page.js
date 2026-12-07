@@ -18,8 +18,8 @@ export default async function BoardPage() {
   return (
     <main id="main-content">
       <BreadcrumbJsonLd items={[
-        { name: "Home", url: "https://tryonhistorymuseum.org" },
-        { name: "Board of Directors", url: "https://tryonhistorymuseum.org/board" },
+        { name: "Home", url: "https://www.tryonhistorymuseum.org" },
+        { name: "Board of Directors", url: "https://www.tryonhistorymuseum.org/board" },
       ]} />
       <Nav />
       <BoardSection sanityMembers={sanityMembers} />

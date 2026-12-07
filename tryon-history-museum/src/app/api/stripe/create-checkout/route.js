@@ -68,7 +68,7 @@ export async function POST(request) {
     member_id: String(member.id),
   };
 
-  const origin = request.headers.get("origin") || "https://tryonhistorymuseum.org";
+  const origin = request.headers.get("origin") || "https://www.tryonhistorymuseum.org";
 
   const session = await stripe.checkout.sessions.create({
     payment_method_types: ["card"],

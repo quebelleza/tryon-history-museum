@@ -1,7 +1,7 @@
 import { getAllExhibits } from "@/sanity/lib/exhibits";
 import { getAllEvents } from "@/sanity/lib/events";
 
-const BASE_URL = "https://tryonhistorymuseum.org";
+const BASE_URL = "https://www.tryonhistorymuseum.org";
 
 export default async function sitemap() {
   // Static routes

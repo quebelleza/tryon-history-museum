@@ -14,8 +14,8 @@ export default function GiftShopPage() {
     <main id="main-content">
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", url: "https://tryonhistorymuseum.org" },
-          { name: "Gift Shop", url: "https://tryonhistorymuseum.org/gift-shop" },
+          { name: "Home", url: "https://www.tryonhistorymuseum.org" },
+          { name: "Gift Shop", url: "https://www.tryonhistorymuseum.org/gift-shop" },
         ]}
       />
       <Nav />

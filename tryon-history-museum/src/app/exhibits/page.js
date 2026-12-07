@@ -18,8 +18,8 @@ export default async function ExhibitsPage() {
   return (
     <main id="main-content">
       <BreadcrumbJsonLd items={[
-        { name: "Home", url: "https://tryonhistorymuseum.org" },
-        { name: "Exhibits", url: "https://tryonhistorymuseum.org/exhibits" },
+        { name: "Home", url: "https://www.tryonhistorymuseum.org" },
+        { name: "Exhibits", url: "https://www.tryonhistorymuseum.org/exhibits" },
       ]} />
       <Nav />
       <ExhibitsPageSection siteSettings={siteSettings} />

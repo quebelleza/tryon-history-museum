@@ -14,8 +14,8 @@ export default function VolunteerPage() {
     <main id="main-content">
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", url: "https://tryonhistorymuseum.org" },
-          { name: "Volunteer", url: "https://tryonhistorymuseum.org/volunteer" },
+          { name: "Home", url: "https://www.tryonhistorymuseum.org" },
+          { name: "Volunteer", url: "https://www.tryonhistorymuseum.org/volunteer" },
         ]}
       />
       <Nav />

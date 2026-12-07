@@ -56,7 +56,7 @@ const eventJsonLd = {
   organizer: {
     "@type": "Organization",
     name: "Tryon History Museum",
-    url: "https://tryonhistorymuseum.org",
+    url: "https://www.tryonhistorymuseum.org",
   },
   performer: {
     "@type": "Person",

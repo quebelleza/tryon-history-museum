@@ -5,7 +5,7 @@ export function OrganizationJsonLd() {
     "@type": ["Museum", "TouristInformationCenter", "NonprofitOrganization"],
     name: "Tryon History Museum & Visitor Center",
     alternateName: "Tryon History Museum",
-    url: "https://tryonhistorymuseum.org",
+    url: "https://www.tryonhistorymuseum.org",
     telephone: "(828) 440-1116",
     email: "info@tryonhistorymuseum.org",
     address: {
@@ -65,7 +65,7 @@ export function EventJsonLd({ events }) {
     organizer: {
       "@type": "Organization",
       name: "Tryon History Museum",
-      url: "https://tryonhistorymuseum.org",
+      url: "https://www.tryonhistorymuseum.org",
     },
     isAccessibleForFree: true,
   }));
@@ -82,12 +82,17 @@ export function BreadcrumbJsonLd({ items }) {
   const data = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: items.map((item, i) => ({
-      "@type": "ListItem",
-      position: i + 1,
-      name: item.name,
-      item: item.url,
-    })),
+    itemListElement: items.map((item, i) => {
+      const href = item.url || item.href || "";
+      return {
+        "@type": "ListItem",
+        position: i + 1,
+        name: item.name,
+        item: href.startsWith("/")
+          ? `https://www.tryonhistorymuseum.org${href}`
+          : href,
+      };
+    }),
   };
 
   return (
