@@ -19,11 +19,11 @@ export async function GET(request) {
   const [{ data: members }, { data: subscribers }] = await Promise.all([
     supabase
       .from("members")
-      .select("first_name, last_name, email, status, membership_tier, email_opted_out_at, created_at")
+      .select("first_name, last_name, email, status, membership_tier, email_opted_out_at, unsubscribe_hash, created_at")
       .order("email", { ascending: true }),
     supabase
       .from("newsletter_subscribers")
-      .select("email, status, confirmed_at, unsubscribed_at, created_at")
+      .select("email, status, confirmed_at, unsubscribed_at, unsubscribe_hash, created_at")
       .order("email", { ascending: true }),
   ]);
 
@@ -40,7 +40,11 @@ export async function GET(request) {
     "membership_tier",
     "subscribed_at",
     "opted_out_at",
+    "unsubscribe_url",
   ];
+
+  const unsubUrl = (path, hash) =>
+    hash ? `https://www.tryonhistorymuseum.org${path}#${hash}` : "";
 
   const lines = [header.join(",")];
 
@@ -58,6 +62,7 @@ export async function GET(request) {
         m.membership_tier,
         nl?.confirmed_at || m.created_at,
         m.email_opted_out_at || nl?.unsubscribed_at || "",
+        unsubUrl("/member/unsubscribe", m.unsubscribe_hash),
       ]
         .map(csvCell)
         .join(",")
@@ -77,6 +82,7 @@ export async function GET(request) {
         "",
         s.confirmed_at || s.created_at,
         s.unsubscribed_at || "",
+        unsubUrl("/newsletter/unsubscribe", s.unsubscribe_hash),
       ]
         .map(csvCell)
         .join(",")
