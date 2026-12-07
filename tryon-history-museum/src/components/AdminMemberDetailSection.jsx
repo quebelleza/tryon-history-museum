@@ -355,6 +355,11 @@ export default function AdminMemberDetailSection({ memberId }) {
           <div>
             <label className={labelCls} style={labelStyle}>Email</label>
             <input type="email" readOnly={ro} value={member.email || ""} onChange={(e) => handleChange("email", e.target.value)} className="w-full font-body text-sm px-3 py-2 outline-none" style={ro ? readOnlyStyle : fieldStyle} />
+            {member.email_opted_out_at && (
+              <div className="font-body text-[11px] mt-1.5" style={{ color: "#7B2D26" }}>
+                Opted out of museum emails · {new Date(member.email_opted_out_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+              </div>
+            )}
           </div>
           <div className="sm:col-span-2 lg:col-span-3">
             <label className={labelCls} style={labelStyle}>Spouse / Partner Name</label>

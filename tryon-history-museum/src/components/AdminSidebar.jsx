@@ -15,6 +15,7 @@ const navItems = [
   { label: "Finances", href: "/admin/finances", icon: "$", adminOnly: true },
   { label: "Patron Management", href: "/admin/patrons", icon: "✦" },
   { label: "Volunteers", href: "/admin/volunteers", icon: "🤝" },
+  { label: "Email List", href: "/admin/email-list", icon: "✉" },
 ];
 
 export default function AdminSidebar({ role }) {
