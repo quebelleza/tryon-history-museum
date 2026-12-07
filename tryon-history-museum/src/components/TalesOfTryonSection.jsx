@@ -27,18 +27,6 @@ const THEMES = {
 
 const lectures = [
   {
-    slug: "garden-club-visionaries-joy-soderquist",
-    title: "Nearly 100 Years of Tryon Garden Club Visionaries",
-    speaker: "Joy Soderquist, Tryon Garden Club Historian",
-    date: "September 2026",
-    year: 2026,
-    themes: ["FOUNDING", "VOICES"],
-    description:
-      "Joy Soderquist, the Tryon Garden Club's historian, honors the people who created and sustained the club from its early-1920s founding through its 1928 incorporation — recorded at the club's 98th anniversary celebration at FENCE.",
-    youtubeId: "OYUgZs15--E",
-    featured: true,
-  },
-  {
     slug: "tryon-cemetery-oral-history",
     title: "Tryon Cemetery Oral History",
     subtitle: "Recorded at the Lanier Library",
@@ -60,6 +48,7 @@ const lectures = [
     description:
       "Sofia Lilly of Overmountain Vineyards revives one of the quieter chapters of Tryon's past — the vineyards, the growers, and the grapes that shaped these foothills long before the horses arrived.",
     youtubeId: "6VREn1Cs9aM",
+    featured: true,
   },
   {
     slug: "dr-mc-palmer-country-doctor",
