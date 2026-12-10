@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 
@@ -80,6 +80,8 @@ export default function AdminEmailListSection() {
   const [addResult, setAddResult] = useState(null);
   const [adding, setAdding] = useState(false);
   const [checkResult, setCheckResult] = useState(null);
+  const [importNote, setImportNote] = useState("");
+  const fileRef = useRef(null);
 
   const fetchList = useCallback(async () => {
     setLoading(true);
@@ -167,8 +169,32 @@ export default function AdminEmailListSection() {
       setAddResult(data);
       setAddText("");
       setCheckResult(null);
+      setImportNote("");
       fetchList();
     }
+  }
+
+  // CSV import — scan the file for anything email-shaped and stage it in the
+  // textarea, so the same duplicate-check + confirm flow applies. Column
+  // layout doesn't matter; this handles Excel/Sheets exports, quotes, and
+  // plain text files alike. The API caps batches at 100.
+  async function importCsv(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const text = await file.text();
+    const found = text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || [];
+    const emails = [...new Set(found.map((x) => x.toLowerCase()))];
+    if (emails.length === 0) {
+      setImportNote(`No email addresses found in ${file.name}.`);
+      return;
+    }
+    const merged = [...new Set([...parseEmails(addText), ...emails])];
+    setAddText(merged.slice(0, 100).join("\n"));
+    setImportNote(
+      `${emails.length} address${emails.length === 1 ? "" : "es"} imported from ${file.name}` +
+        (merged.length > 100 ? " — capped at 100" : "")
+    );
   }
 
   // Group the checked emails by status for the preview breakdown.
@@ -263,6 +289,31 @@ export default function AdminEmailListSection() {
             className="w-full font-body text-sm px-4 py-3 outline-none mb-3"
             style={{ ...selectStyle, resize: "vertical" }}
           />
+          <div className="flex items-center gap-3 mb-4">
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".csv,.txt,text/csv,text/plain"
+              className="hidden"
+              onChange={importCsv}
+            />
+            <button
+              onClick={() => fileRef.current?.click()}
+              className="font-body text-[11px] font-semibold uppercase border cursor-pointer"
+              style={{
+                letterSpacing: "0.08em",
+                color: WARM_BLACK,
+                background: "transparent",
+                borderColor: "rgba(26,19,17,0.25)",
+                padding: "7px 16px",
+              }}
+            >
+              Import CSV
+            </button>
+            <span className="font-body text-[12px]" style={{ color: "rgba(26,19,17,0.45)" }}>
+              {importNote || "Every email address in the file is picked up automatically"}
+            </span>
+          </div>
           {checkGroups && (
             <div className="mb-4 space-y-1.5 font-body text-[12px]">
               {checkGroups.new.length > 0 && <CheckLine color="#2D6A4F" label="New — will be invited" emails={checkGroups.new} />}
