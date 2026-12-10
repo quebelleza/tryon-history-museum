@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 const WARM_BLACK = "#1A1311";
 const GOLD_ACCENT = "#C4A35A";
@@ -67,10 +67,12 @@ export default function AdminMembersSection() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [tierFilter, setTierFilter] = useState("");
-  const [donorFilter, setDonorFilter] = useState("");
+  const searchParams = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+  const [statusFilter, setStatusFilter] = useState(() => searchParams.get("status") || "");
+  const [tierFilter, setTierFilter] = useState(() => searchParams.get("tier") || "");
+  const [donorFilter, setDonorFilter] = useState(() => searchParams.get("donorClass") || "");
+  const [sendingReminder, setSendingReminder] = useState(null);
   const [sortBy, setSortBy] = useState("last_name");
   const [sortDir, setSortDir] = useState("asc");
   const [loading, setLoading] = useState(true);
@@ -113,6 +115,21 @@ export default function AdminMembersSection() {
       setSortBy(col);
       setSortDir("asc");
     }
+  }
+
+  async function handleSendReminder(memberId) {
+    setSendingReminder(memberId);
+    try {
+      const res = await fetch("/api/emails/send-reminder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ member_id: memberId }),
+      });
+      alert(res.ok ? "Reminder email sent!" : (await res.json()).error || "Failed to send reminder.");
+    } catch {
+      alert("Failed to send reminder.");
+    }
+    setSendingReminder(null);
   }
 
   async function handleDelete(id, name) {
@@ -292,6 +309,16 @@ export default function AdminMembersSection() {
                       >
                         View
                       </Link>
+                      {(m.status === "expiring_soon" || m.status === "expired") && (
+                        <button
+                          onClick={() => handleSendReminder(m.id)}
+                          disabled={sendingReminder === m.id}
+                          className="font-body text-[11px] uppercase font-semibold bg-transparent border-none cursor-pointer hover:underline disabled:opacity-40"
+                          style={{ letterSpacing: "0.05em", color: "#B8860B" }}
+                        >
+                          {sendingReminder === m.id ? "…" : "Reminder"}
+                        </button>
+                      )}
                       {isAdmin && (
                         <Link
                           href={`/admin/members/${m.id}`}

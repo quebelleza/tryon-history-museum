@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 const WARM_BLACK = "#1A1311";
@@ -45,7 +46,16 @@ function Breakdown({ title: heading, values }) {
 }
 
 export default function AdminFinancesSection() {
-  const [filters, setFilters] = useState({ from: yearStart(), to: today(), type: "", method: "", source: "", designation: "" });
+  const searchParams = useSearchParams();
+  const [filters, setFilters] = useState(() => ({
+    from: searchParams.get("from") || yearStart(),
+    to: searchParams.get("to") || today(),
+    type: searchParams.get("type") || "",
+    method: searchParams.get("method") || "",
+    source: searchParams.get("source") || "",
+    designation: searchParams.get("designation") || "",
+    status: searchParams.get("status") || "",
+  }));
   const [report, setReport] = useState(null);
   const [designations, setDesignations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -189,13 +199,14 @@ export default function AdminFinancesSection() {
             <button key={value} type="button" onClick={() => preset(value)} className="font-body text-[11px] uppercase cursor-pointer" style={{ color: RED, background: "transparent", border: "1px solid rgba(123,45,38,0.25)", padding: "7px 12px" }}>{label}</button>
           ))}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
           <div><label className={labelClass} style={{ color: MUTED }}>From</label><input type="date" value={filters.from} onChange={(event) => setFilters((value) => ({ ...value, from: event.target.value }))} className="w-full px-3 py-2 font-body text-sm" style={fieldStyle} /></div>
           <div><label className={labelClass} style={{ color: MUTED }}>To</label><input type="date" value={filters.to} onChange={(event) => setFilters((value) => ({ ...value, to: event.target.value }))} className="w-full px-3 py-2 font-body text-sm" style={fieldStyle} /></div>
           <div><label className={labelClass} style={{ color: MUTED }}>Type</label><select value={filters.type} onChange={(event) => setFilters((value) => ({ ...value, type: event.target.value }))} className="w-full px-3 py-2 font-body text-sm" style={fieldStyle}><option value="">All types</option><option value="new_member">New membership</option><option value="renewal">Renewal</option><option value="donation">Donation</option><option value="upgrade">Upgrade</option></select></div>
           <div><label className={labelClass} style={{ color: MUTED }}>Method</label><select value={filters.method} onChange={(event) => setFilters((value) => ({ ...value, method: event.target.value }))} className="w-full px-3 py-2 font-body text-sm" style={fieldStyle}><option value="">All methods</option><option value="stripe">Credit card</option><option value="check">Check</option><option value="cash">Cash</option><option value="other">Other</option></select></div>
           <div><label className={labelClass} style={{ color: MUTED }}>Source</label><select value={filters.source} onChange={(event) => setFilters((value) => ({ ...value, source: event.target.value }))} className="w-full px-3 py-2 font-body text-sm" style={fieldStyle}><option value="">All sources</option><option value="website">Website</option><option value="admin">Admin entry</option><option value="import">Imported</option></select></div>
           <div><label className={labelClass} style={{ color: MUTED }}>Designation</label><select value={filters.designation} onChange={(event) => setFilters((value) => ({ ...value, designation: event.target.value }))} className="w-full px-3 py-2 font-body text-sm" style={fieldStyle}><option value="">All designations</option><option value="unrestricted">Unrestricted</option>{designations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
+          <div><label className={labelClass} style={{ color: MUTED }}>Status</label><select value={filters.status} onChange={(event) => setFilters((value) => ({ ...value, status: event.target.value }))} className="w-full px-3 py-2 font-body text-sm" style={fieldStyle}><option value="">Completed only</option><option value="all">All statuses</option><option value="refunded">Refunded</option><option value="voided">Voided</option></select></div>
         </div>
       </div>
 
@@ -222,7 +233,7 @@ export default function AdminFinancesSection() {
                 <td className="px-2 py-3"><div className="font-body text-xs font-semibold">{payment.member_id ? <Link href={`/admin/members/${payment.member_id}`} style={{ color: WARM_BLACK }}>{payment.contributor}</Link> : payment.contributor}</div><div className="font-body text-[10px]" style={{ color: "rgba(26,19,17,0.45)" }}>{payment.email}</div></td>
                 <td className="px-2 py-3 font-body text-xs font-semibold">{money(payment.amount)}</td><td className="px-2 py-3 font-body text-xs">{money(payment.membership)}</td><td className="px-2 py-3 font-body text-xs">{money(payment.donation)}</td>
                 <td className="px-2 py-3 font-body text-xs">{payment.allocations.map((allocation) => `${allocation.designation} (${money(allocation.amount)})`).join(", ") || "—"}</td>
-                <td className="px-2 py-3 font-body text-xs">{title(payment.payment_method)}</td><td className="px-2 py-3 font-body text-xs">{title(payment.payment_type)}</td><td className="px-2 py-3 font-body text-xs">{title(payment.source)}</td>
+                <td className="px-2 py-3 font-body text-xs">{title(payment.payment_method)}</td><td className="px-2 py-3 font-body text-xs">{title(payment.payment_type)}{payment.status !== "completed" ? ` · ${title(payment.status)}` : ""}</td><td className="px-2 py-3 font-body text-xs">{title(payment.source)}</td>
                 <td className="px-2 py-3">{payment.donation > 0 && <button type="button" onClick={() => editAllocations(payment)} className="font-body text-[10px] uppercase cursor-pointer" style={{ color: RED, background: "transparent", border: "none" }}>Allocate</button>}</td>
               </tr>)}</tbody>
             </table>

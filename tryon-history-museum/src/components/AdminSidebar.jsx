@@ -12,7 +12,7 @@ const navSections = [
   {
     label: "Membership",
     items: [
-      { label: "Dashboard", href: "/admin/dashboard", icon: "📊" },
+      { label: "Overview", href: "/admin/dashboard", icon: "📊" },
       { label: "All Members", href: "/admin/members", icon: "👥" },
       { label: "Add Member", href: "/admin/members/new", icon: "➕" },
       { label: "Patron Management", href: "/admin/patrons", icon: "✦" },

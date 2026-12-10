@@ -31,16 +31,17 @@ export async function GET(request) {
     `)
     .gte("payment_date", from)
     .lte("payment_date", to)
-    .eq("status", "completed")
     .order("payment_date", { ascending: false })
     .limit(5000);
 
   const type = searchParams.get("type");
   const method = searchParams.get("method");
   const source = searchParams.get("source");
+  const status = searchParams.get("status") || "completed";
   if (type) query = query.eq("payment_type", type);
   if (method) query = query.eq("payment_method", method);
   if (source) query = query.eq("source", source);
+  if (status !== "all") query = query.eq("status", status);
 
   const { data, error } = await query;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

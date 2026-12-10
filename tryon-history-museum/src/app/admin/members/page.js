@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import AdminMembersSection from "@/components/AdminMembersSection";
 
 export const metadata = {
@@ -5,5 +6,9 @@ export const metadata = {
 };
 
 export default function AdminMembersPage() {
-  return <AdminMembersSection />;
+  return (
+    <Suspense>
+      <AdminMembersSection />
+    </Suspense>
+  );
 }

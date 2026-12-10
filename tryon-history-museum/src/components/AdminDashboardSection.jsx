@@ -1,428 +1,339 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 
 const WARM_BLACK = "#1A1311";
 const GOLD_ACCENT = "#C4A35A";
 const DEEP_RED = "#7B2D26";
 const MUTED_RED = "#A8584F";
+const PANEL = { background: "#FFFDF9", border: "1px solid rgba(123,45,38,0.08)" };
 
-function formatDate(dateStr) {
-  if (!dateStr) return "—";
-  const d = new Date(dateStr + "T12:00:00");
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const money = (v) => `$${Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+
+function fmtDate(iso) {
+  if (!iso) return "";
+  return new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-function StatusBadge({ status }) {
-  const styles = {
-    active: { bg: "rgba(45,106,79,0.1)", color: "#2D6A4F", label: "Active" },
-    expiring_soon: { bg: "rgba(184,134,11,0.1)", color: "#B8860B", label: "Expiring Soon" },
-    expired: { bg: "rgba(123,45,38,0.1)", color: DEEP_RED, label: "Expired" },
-    pending: { bg: "rgba(26,19,17,0.06)", color: "#888", label: "Pending" },
-  };
-  const s = styles[status] || styles.pending;
+function fmtLongDate(iso) {
+  if (!iso) return "";
+  return new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+}
+
+function PanelTitle({ children, extra }) {
   return (
-    <span
-      className="inline-block font-body text-[11px] font-semibold uppercase px-2.5 py-1 rounded-sm"
-      style={{ background: s.bg, color: s.color, letterSpacing: "0.05em" }}
-    >
-      {s.label}
-    </span>
+    <div className="flex items-baseline justify-between gap-3 mb-4">
+      <div className="font-body text-[11px] uppercase font-semibold" style={{ letterSpacing: "0.15em", color: MUTED_RED }}>
+        {children}
+      </div>
+      {extra}
+    </div>
   );
 }
 
-function fmtShortDate(dateStr) {
-  if (!dateStr) return "—";
-  const d = new Date(dateStr + "T12:00:00");
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  const yy = String(d.getFullYear()).slice(-2);
-  return `${mm}/${dd}/${yy}`;
+// Inline editor for Up next / Community impact rows.
+function EntryEditor({ kind, entry, onSaved, onCancel }) {
+  const [form, setForm] = useState({
+    title: entry?.title || "",
+    detail: entry?.detail || "",
+    entry_date: entry?.entry_date || "",
+    entry_time: entry?.entry_time || "",
+    url: entry?.url || "",
+  });
+  const [saving, setSaving] = useState(false);
+  const field = { background: "#FFFDF9", border: "1px solid rgba(123,45,38,0.14)", color: WARM_BLACK };
+
+  async function save(e) {
+    e.preventDefault();
+    setSaving(true);
+    await fetch("/api/admin/dashboard-content", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, ...form }),
+    });
+    setSaving(false);
+    onSaved();
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-2">
+      <input required value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} placeholder="Title" className="w-full px-3 py-2 font-body text-sm" style={field} />
+      <input value={form.detail} onChange={(e) => setForm((f) => ({ ...f, detail: e.target.value }))} placeholder="Detail (optional)" className="w-full px-3 py-2 font-body text-sm" style={field} />
+      <div className="flex gap-2">
+        <input type="date" value={form.entry_date} onChange={(e) => setForm((f) => ({ ...f, entry_date: e.target.value }))} className="flex-1 px-3 py-2 font-body text-sm" style={field} aria-label="Date" />
+        <input value={form.entry_time} onChange={(e) => setForm((f) => ({ ...f, entry_time: e.target.value }))} placeholder="Time (e.g. 5:30 pm)" className="flex-1 px-3 py-2 font-body text-sm" style={field} />
+      </div>
+      <input value={form.url} onChange={(e) => setForm((f) => ({ ...f, url: e.target.value }))} placeholder="Link URL (optional)" className="w-full px-3 py-2 font-body text-sm" style={field} />
+      <div className="flex gap-3 pt-1">
+        <button type="submit" disabled={saving} className="font-body text-[11px] uppercase font-semibold border-none cursor-pointer disabled:opacity-50" style={{ letterSpacing: "0.08em", color: "#FFFDF9", background: DEEP_RED, padding: "7px 16px" }}>
+          {saving ? "Saving…" : "Save"}
+        </button>
+        <button type="button" onClick={onCancel} className="font-body text-[11px] uppercase font-semibold bg-transparent border-none cursor-pointer" style={{ letterSpacing: "0.08em", color: "rgba(26,19,17,0.45)" }}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
 }
 
-function daysUntil(dateStr) {
-  if (!dateStr) return null;
-  return Math.ceil((new Date(dateStr + "T12:00:00") - new Date()) / 86400000);
+function EditLink({ onClick }) {
+  return (
+    <button onClick={onClick} className="font-body text-[11px] uppercase font-semibold bg-transparent border-none cursor-pointer hover:underline" style={{ letterSpacing: "0.08em", color: GOLD_ACCENT }}>
+      Edit
+    </button>
+  );
 }
 
 export default function AdminDashboardSection() {
-  const [stats, setStats] = useState(null);
-  const [expiring, setExpiring] = useState([]);
-  const [expired, setExpired] = useState([]);
-  const [patrons, setPatrons] = useState([]);
-  const [renewals, setRenewals] = useState([]);
-  const [emailLogs, setEmailLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [sendingReminder, setSendingReminder] = useState(null);
+  const [data, setData] = useState(null);
+  const [period, setPeriod] = useState("month");
+  const [editing, setEditing] = useState(null);
 
-  useEffect(() => {
-    async function load() {
-      const [statsRes, expiringRes, expiredRes, patronsRes, stewardsRes, logsRes] = await Promise.all([
-        fetch("/api/admin/stats"),
-        fetch("/api/admin/members?status=expiring_soon&perPage=10&sortBy=renewal_due_date&sortDir=asc"),
-        fetch("/api/admin/members?status=expired&perPage=10&sortBy=renewal_due_date&sortDir=desc"),
-        fetch("/api/admin/members?donorClass=simone&perPage=20"),
-        fetch("/api/admin/members?donorClass=pacolet&perPage=20"),
-        fetch("/api/admin/email-logs"),
-      ]);
-      const [statsData, expiringData, expiredData, patronsData, stewardsData] = await Promise.all([
-        statsRes.json(),
-        expiringRes.json(),
-        expiredRes.json(),
-        patronsRes.json(),
-        stewardsRes.json(),
-      ]);
-      const logsData = logsRes.ok ? await logsRes.json() : { logs: [] };
-      setStats(statsData);
-      setExpiring(expiringData.members || []);
-      setExpired(expiredData.members || []);
-      setPatrons([...(stewardsData.members || []), ...(patronsData.members || [])]);
-      setEmailLogs(logsData.logs || []);
+  const load = useCallback(async () => {
+    const res = await fetch(`/api/admin/overview?period=${period}`);
+    if (res.ok) setData(await res.json());
+  }, [period]);
 
-      // Build renewals list: members with renewal_due_date within 60 days
-      const allMembers = [...(expiringData.members || []), ...(expiredData.members || [])];
-      // Also fetch active members sorted by renewal_due_date to capture those within 60 days
-      const renewalRes = await fetch("/api/admin/members?sortBy=renewal_due_date&sortDir=asc&perPage=25");
-      const renewalData = await renewalRes.json();
-      const now = new Date();
-      const sixtyDaysOut = new Date(now.getTime() + 60 * 86400000);
-      const renewalMembers = (renewalData.members || [])
-        .filter((m) => {
-          if (!m.renewal_due_date) return false;
-          const rd = new Date(m.renewal_due_date + "T12:00:00");
-          return rd <= sixtyDaysOut;
-        })
-        .sort((a, b) => new Date(a.renewal_due_date) - new Date(b.renewal_due_date));
-      setRenewals(renewalMembers.slice(0, 15));
+  useEffect(() => { load(); }, [load]);
 
-      setLoading(false);
-    }
-    load();
-  }, []);
-
-  async function handleSendReminder(memberId) {
-    setSendingReminder(memberId);
-    try {
-      const res = await fetch("/api/emails/send-reminder", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ member_id: memberId }),
-      });
-      if (res.ok) {
-        alert("Reminder email sent!");
-      } else {
-        const data = await res.json();
-        alert(data.error || "Failed to send reminder.");
-      }
-    } catch {
-      alert("Failed to send reminder.");
-    }
-    setSendingReminder(null);
-  }
-
-  if (loading) {
+  if (!data) {
     return (
       <div className="p-10">
-        <p className="font-body text-[15px]" style={{ color: "rgba(26,19,17,0.5)" }}>
-          Loading dashboard…
-        </p>
+        <p className="font-body text-[15px]" style={{ color: "rgba(26,19,17,0.5)" }}>Loading dashboard…</p>
       </div>
     );
   }
 
-  const statCards = [
-    { label: "Total Members", value: stats?.total || 0, color: WARM_BLACK },
-    { label: "Active", value: stats?.active || 0, color: "#2D6A4F" },
-    { label: "Expiring Soon", value: stats?.expiringSoon || 0, color: "#B8860B" },
-    { label: "Expired", value: stats?.expired || 0, color: DEEP_RED },
-  ];
+  const { membership, needsAttention, docent, entries, finance, isAdmin } = data;
+  const txHref = finance
+    ? `/admin/finances?from=${finance.period.from}&to=${finance.period.to}&source=website&status=all`
+    : "#";
 
   return (
     <div className="p-8 md:p-10 max-w-[1200px]">
       {/* Header */}
-      <div className="mb-8">
-        <div
-          className="font-body text-[11px] uppercase mb-2"
-          style={{ letterSpacing: "0.25em", color: GOLD_ACCENT }}
-        >
-          Admin Dashboard
+      <div className="flex flex-wrap items-end justify-between gap-2 mb-8">
+        <div>
+          <div className="font-body text-[11px] uppercase mb-2" style={{ letterSpacing: "0.25em", color: GOLD_ACCENT }}>
+            Admin Dashboard
+          </div>
+          <h1 className="font-display text-3xl font-light m-0" style={{ color: WARM_BLACK }}>
+            Museum overview
+          </h1>
         </div>
-        <h1
-          className="font-display text-3xl font-light m-0"
-          style={{ color: WARM_BLACK }}
-        >
-          Membership Overview
-        </h1>
+        <div className="font-body text-[13px]" style={{ color: "rgba(26,19,17,0.45)" }}>
+          {new Date(data.today + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
+        </div>
       </div>
 
-      {/* Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-        {statCards.map((card) => (
-          <div
-            key={card.label}
-            className="p-5 md:p-6"
-            style={{ background: "#FFFDF9", border: "1px solid rgba(123,45,38,0.08)" }}
-          >
-            <div
-              className="font-display text-3xl font-semibold mb-1"
-              style={{ color: card.color }}
+      {/* Online memberships & donations — admins only, matching the Finances gate */}
+      {isAdmin && finance && (
+        <div className="mb-6" style={{ ...PANEL, borderColor: "rgba(123,45,38,0.2)" }}>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4" style={{ background: DEEP_RED }}>
+            <div className="font-display text-lg" style={{ color: "#FFFDF9" }}>
+              Online memberships &amp; donations
+            </div>
+            <select
+              value={period}
+              onChange={(e) => setPeriod(e.target.value)}
+              className="font-body text-[12px] px-3 py-1.5 cursor-pointer border-none outline-none"
+              style={{ background: "rgba(250,247,244,0.12)", color: "#FFFDF9" }}
             >
-              {card.value}
+              <option value="month" style={{ color: WARM_BLACK }}>This month to date</option>
+              <option value="last_month" style={{ color: WARM_BLACK }}>Last month</option>
+              <option value="ytd" style={{ color: WARM_BLACK }}>Year to date</option>
+            </select>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 px-6 py-6">
+            <div>
+              <div className="font-body text-[12px] font-semibold mb-1" style={{ color: "rgba(26,19,17,0.65)" }}>Membership dues</div>
+              <div className="font-display text-3xl font-semibold" style={{ color: WARM_BLACK }}>{money(finance.dues)}</div>
+              <div className="font-body text-[12px] mt-1" style={{ color: "rgba(26,19,17,0.45)" }}>New memberships and renewals</div>
             </div>
-            <div
-              className="font-body text-[11px] uppercase"
-              style={{ letterSpacing: "0.15em", color: "rgba(26,19,17,0.45)" }}
-            >
-              {card.label}
+            <div className="sm:border-l sm:pl-6" style={{ borderColor: "rgba(123,45,38,0.12)" }}>
+              <div className="font-body text-[12px] font-semibold mb-1" style={{ color: "rgba(26,19,17,0.65)" }}>Donations</div>
+              <div className="font-display text-3xl font-semibold" style={{ color: WARM_BLACK }}>{money(finance.donations)}</div>
+              <div className="font-body text-[12px] mt-1" style={{ color: "rgba(26,19,17,0.45)" }}>Standalone gifts and checkout add-ons</div>
+            </div>
+            <div className="sm:border-l sm:pl-6" style={{ borderColor: "rgba(123,45,38,0.12)" }}>
+              <div className="font-body text-[12px] font-semibold mb-1" style={{ color: "rgba(26,19,17,0.65)" }}>Total received online</div>
+              <div className="font-display text-3xl font-semibold" style={{ color: DEEP_RED }}>{money(finance.total)}</div>
+              <div className="font-body text-[12px] mt-1" style={{ color: "rgba(26,19,17,0.45)" }}>
+                Gross receipts — before refunds{finance.refundedCount > 0 ? ` (${finance.refundedCount} refunded at original amount)` : ""} and processing fees
+              </div>
             </div>
           </div>
-        ))}
-      </div>
-
-      {/* Quick-access panels */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Expiring Soon */}
-        <div
-          className="p-6"
-          style={{ background: "#FFFDF9", border: "1px solid rgba(123,45,38,0.08)" }}
-        >
-          <div
-            className="font-body text-[11px] uppercase mb-4 font-semibold"
-            style={{ letterSpacing: "0.15em", color: "#B8860B" }}
-          >
-            Expiring Soon
-          </div>
-          {expiring.length === 0 ? (
-            <p className="font-body text-[13px]" style={{ color: "rgba(26,19,17,0.4)" }}>
-              No members expiring soon.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {expiring.map((m) => (
-                <div key={m.id} className="flex items-start justify-between gap-2">
-                  <div>
-                    <Link
-                      href={`/admin/members/${m.id}`}
-                      className="font-body text-[13px] font-semibold no-underline hover:underline"
-                      style={{ color: WARM_BLACK }}
-                    >
-                      {m.first_name} {m.last_name}
-                    </Link>
-                    <div className="font-body text-[11px]" style={{ color: "rgba(26,19,17,0.4)" }}>
-                      {m.membership_tier} · Exp {formatDate(m.renewal_due_date || m.expiration_date)}
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => handleSendReminder(m.id)}
-                    disabled={sendingReminder === m.id}
-                    className="font-body text-[10px] uppercase font-semibold px-2 py-1 bg-transparent cursor-pointer disabled:opacity-50 disabled:cursor-default"
-                    style={{ color: "#B8860B", border: "1px solid rgba(184,134,11,0.3)", letterSpacing: "0.05em" }}
-                  >
-                    {sendingReminder === m.id ? "Sending…" : "Send Reminder"}
-                  </button>
-                </div>
-              ))}
+          {(finance.unallocated > 0 || finance.coverageFrom) && (
+            <div className="px-6 pb-3 font-body text-[11px]" style={{ color: "rgba(26,19,17,0.45)" }}>
+              {finance.unallocated > 0 && <span>{money(finance.unallocated)} of the total could not be split between dues and donations. </span>}
+              {finance.coverageFrom && <span>Verified online records since {fmtLongDate(finance.coverageFrom)}.</span>}
             </div>
           )}
-        </div>
-
-        {/* Recently Expired */}
-        <div
-          className="p-6"
-          style={{ background: "#FFFDF9", border: "1px solid rgba(123,45,38,0.08)" }}
-        >
-          <div
-            className="font-body text-[11px] uppercase mb-4 font-semibold"
-            style={{ letterSpacing: "0.15em", color: DEEP_RED }}
-          >
-            Recently Expired
+          <div className="px-6 pb-5 text-right">
+            <Link href={txHref} className="font-body text-[12px] uppercase font-semibold no-underline hover:underline" style={{ letterSpacing: "0.08em", color: DEEP_RED }}>
+              View transactions →
+            </Link>
           </div>
-          {expired.length === 0 ? (
-            <p className="font-body text-[13px]" style={{ color: "rgba(26,19,17,0.4)" }}>
-              No recently expired members.
-            </p>
+        </div>
+      )}
+
+      {/* Needs attention + Up next */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <div className="lg:col-span-2 p-6" style={PANEL}>
+          <PanelTitle>Needs attention</PanelTitle>
+          {needsAttention.length === 0 ? (
+            <p className="font-body text-[13px] m-0" style={{ color: "rgba(26,19,17,0.4)" }}>Nothing needs attention right now.</p>
           ) : (
-            <div className="space-y-3">
-              {expired.map((m) => (
-                <div key={m.id} className="flex items-start justify-between gap-2">
-                  <div>
-                    <Link
-                      href={`/admin/members/${m.id}`}
-                      className="font-body text-[13px] font-semibold no-underline hover:underline"
-                      style={{ color: WARM_BLACK }}
-                    >
-                      {m.first_name} {m.last_name}
-                    </Link>
-                    <div className="font-body text-[11px]" style={{ color: "rgba(26,19,17,0.4)" }}>
-                      {m.membership_tier} · Exp {formatDate(m.renewal_due_date || m.expiration_date)}
-                    </div>
-                  </div>
-                  <Link
-                    href="/member/renew"
-                    className="font-body text-[10px] uppercase font-semibold px-2 py-1 no-underline"
-                    style={{ color: DEEP_RED, border: `1px solid rgba(123,45,38,0.3)`, letterSpacing: "0.05em" }}
-                  >
-                    Reinstate
-                  </Link>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Patron Members */}
-        <div
-          className="p-6"
-          style={{ background: "#FFFDF9", border: "1px solid rgba(123,45,38,0.08)" }}
-        >
-          <div
-            className="font-body text-[11px] uppercase mb-4 font-semibold"
-            style={{ letterSpacing: "0.15em", color: GOLD_ACCENT }}
-          >
-            Patron Members
-          </div>
-          {patrons.length === 0 ? (
-            <p className="font-body text-[13px]" style={{ color: "rgba(26,19,17,0.4)" }}>
-              No patron members yet.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {patrons.map((m) => (
-                <div key={m.id}>
-                  <Link
-                    href={`/admin/members/${m.id}`}
-                    className="font-body text-[13px] font-semibold no-underline hover:underline"
-                    style={{ color: WARM_BLACK }}
-                  >
-                    {m.first_name} {m.last_name}
-                  </Link>
-                  <div className="font-body text-[11px]" style={{ color: "rgba(26,19,17,0.4)" }}>
-                    {m.email}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          <Link
-            href="/admin/patrons"
-            className="inline-block font-body text-[11px] uppercase font-semibold no-underline mt-4"
-            style={{ letterSpacing: "0.1em", color: GOLD_ACCENT }}
-          >
-            View All Patrons →
-          </Link>
-        </div>
-      </div>
-
-      {/* Upcoming Renewals */}
-      <div className="mt-10 p-6" style={{ background: "#FFFDF9", border: "1px solid rgba(196,163,90,0.15)" }}>
-        <div className="font-body text-[11px] uppercase mb-4 font-semibold" style={{ letterSpacing: "0.15em", color: GOLD_ACCENT }}>
-          Upcoming Renewals (Next 60 Days)
-        </div>
-        {renewals.length === 0 ? (
-          <p className="font-body text-[13px]" style={{ color: "rgba(26,19,17,0.4)" }}>
-            No renewals due in the next 60 days.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr style={{ borderBottom: "1px solid rgba(123,45,38,0.08)" }}>
-                  {["Member", "Renewal Due", "Days Left", "Last Payment", ""].map((h) => (
-                    <th key={h} className="text-left font-body text-[10px] uppercase font-semibold px-3 py-2" style={{ letterSpacing: "0.1em", color: MUTED_RED }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {renewals.map((m) => {
-                  const days = daysUntil(m.renewal_due_date);
-                  const dayColor = days != null ? (days < 0 ? DEEP_RED : days <= 30 ? "#B8860B" : "#2D6A4F") : "rgba(26,19,17,0.4)";
-                  return (
-                    <tr key={m.id} style={{ borderBottom: "1px solid rgba(123,45,38,0.04)" }}>
-                      <td className="px-3 py-2">
-                        <Link href={`/admin/members/${m.id}`} className="font-body text-[13px] font-semibold no-underline hover:underline" style={{ color: WARM_BLACK }}>
-                          {m.first_name} {m.last_name}
-                        </Link>
-                      </td>
-                      <td className="px-3 py-2 font-body text-[13px] font-semibold" style={{ color: dayColor }}>
-                        {fmtShortDate(m.renewal_due_date)}
-                      </td>
-                      <td className="px-3 py-2 font-body text-[13px] font-semibold" style={{ color: dayColor }}>
-                        {days != null ? (days < 0 ? `${Math.abs(days)}d overdue` : `${days}d`) : "—"}
-                      </td>
-                      <td className="px-3 py-2 font-body text-[12px]" style={{ color: "rgba(26,19,17,0.6)" }}>
-                        {m.last_payment_amount != null ? `$${parseFloat(m.last_payment_amount).toFixed(0)}` : "—"}
-                      </td>
-                      <td className="px-3 py-2">
-                        <button
-                          onClick={() => handleSendReminder(m.id)}
-                          disabled={sendingReminder === m.id}
-                          className="font-body text-[10px] uppercase font-semibold px-2 py-1 bg-transparent cursor-pointer disabled:opacity-50 disabled:cursor-default whitespace-nowrap"
-                          style={{ color: "#B8860B", border: "1px solid rgba(184,134,11,0.3)", letterSpacing: "0.05em" }}
-                        >
-                          {sendingReminder === m.id ? "Sending…" : "Send Reminder"}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Email Log */}
-      <div className="mt-10 p-6" style={{ background: "#FFFDF9", border: "1px solid rgba(123,45,38,0.08)" }}>
-        <div className="font-body text-[11px] uppercase mb-4 font-semibold" style={{ letterSpacing: "0.15em", color: MUTED_RED }}>
-          Recent Emails
-        </div>
-        {emailLogs.length === 0 ? (
-          <p className="font-body text-[13px]" style={{ color: "rgba(26,19,17,0.4)" }}>
-            No emails sent yet.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr style={{ borderBottom: "1px solid rgba(123,45,38,0.08)" }}>
-                  {["Date", "Member", "Type", "Sent To", "Status"].map((h) => (
-                    <th key={h} className="text-left font-body text-[10px] uppercase font-semibold px-3 py-2" style={{ letterSpacing: "0.1em", color: MUTED_RED }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {emailLogs.map((log) => (
-                  <tr key={log.id} style={{ borderBottom: "1px solid rgba(123,45,38,0.04)" }}>
-                    <td className="px-3 py-2 font-body text-[12px] whitespace-nowrap" style={{ color: "rgba(26,19,17,0.6)" }}>
-                      {log.created_at ? formatDate(log.created_at.split("T")[0]) : "—"}
-                    </td>
-                    <td className="px-3 py-2 font-body text-[13px] font-semibold" style={{ color: WARM_BLACK }}>
-                      {log.member_name || "—"}
-                    </td>
-                    <td className="px-3 py-2 font-body text-[12px]" style={{ color: "rgba(26,19,17,0.6)" }}>
-                      {(log.email_type || "").replace(/_/g, " ")}
-                    </td>
-                    <td className="px-3 py-2 font-body text-[12px]" style={{ color: "rgba(26,19,17,0.5)" }}>
-                      {log.sent_to}
-                    </td>
-                    <td className="px-3 py-2">
-                      <span
-                        className="inline-block font-body text-[10px] uppercase font-semibold px-2 py-0.5 rounded-sm"
-                        style={{
-                          letterSpacing: "0.05em",
-                          background: log.status === "sent" ? "rgba(45,106,79,0.1)" : "rgba(123,45,38,0.1)",
-                          color: log.status === "sent" ? "#2D6A4F" : DEEP_RED,
-                        }}
-                      >
-                        {log.status}
+            <div>
+              {needsAttention.map((item) => (
+                <div key={item.key} className="flex items-center justify-between gap-4 py-2.5" style={{ borderBottom: "1px solid rgba(123,45,38,0.06)" }}>
+                  <div className="font-body text-[13px]">
+                    <strong className="font-display text-base mr-2" style={{ color: item.key === "expired" ? DEEP_RED : item.key === "expiring_soon" ? "#B8860B" : WARM_BLACK }}>
+                      {item.count}
+                    </strong>
+                    <span style={{ color: "rgba(26,19,17,0.6)" }}>{item.label}</span>
+                    {item.due && (
+                      <span className="ml-2 text-[11px]" style={{ color: "rgba(26,19,17,0.4)" }}>
+                        · nearest due {fmtDate(item.due)}
                       </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    )}
+                  </div>
+                  <Link href={item.href} className="font-body text-[12px] uppercase font-semibold no-underline hover:underline whitespace-nowrap" style={{ letterSpacing: "0.06em", color: GOLD_ACCENT }}>
+                    {item.link} →
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="p-6" style={{ background: DEEP_RED }}>
+          <div className="font-body text-[11px] uppercase font-semibold mb-4" style={{ letterSpacing: "0.15em", color: "rgba(250,247,244,0.6)" }}>
+            Up next
           </div>
+          {editing === "up_next" ? (
+            <EntryEditor kind="up_next" entry={entries.up_next} onSaved={() => { setEditing(null); load(); }} onCancel={() => setEditing(null)} />
+          ) : entries.up_next ? (
+            <>
+              <div className="font-display text-4xl font-light leading-tight mb-1" style={{ color: "#FFFDF9" }}>
+                {fmtDate(entries.up_next.entry_date) || "—"}
+              </div>
+              <div className="font-display text-xl mt-2" style={{ color: "#FFFDF9" }}>{entries.up_next.title}</div>
+              <div className="font-body text-[13px] mt-1" style={{ color: "rgba(250,247,244,0.65)" }}>
+                {[entries.up_next.detail, entries.up_next.entry_time].filter(Boolean).join(" · ")}
+              </div>
+              <div className="flex items-center gap-4 mt-4">
+                {entries.up_next.url && (
+                  <a href={entries.up_next.url} className="font-body text-[12px] uppercase font-semibold no-underline hover:underline" style={{ letterSpacing: "0.08em", color: "rgba(250,247,244,0.85)" }}>
+                    Details →
+                  </a>
+                )}
+                <button onClick={() => setEditing("up_next")} className="font-body text-[12px] uppercase font-semibold bg-transparent border-none cursor-pointer hover:underline" style={{ letterSpacing: "0.08em", color: "rgba(250,247,244,0.6)" }}>
+                  Edit
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="font-body text-[13px] m-0 mb-4" style={{ color: "rgba(250,247,244,0.6)" }}>
+                No upcoming event noted. Add the next board meeting or museum event.
+              </p>
+              <button onClick={() => setEditing("up_next")} className="font-body text-[12px] uppercase font-semibold border cursor-pointer" style={{ letterSpacing: "0.08em", color: "#FFFDF9", background: "transparent", borderColor: "rgba(250,247,244,0.4)", padding: "7px 16px" }}>
+                + Add
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Docent coverage + Membership */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <div className="lg:col-span-2 p-6" style={PANEL}>
+          <PanelTitle
+            extra={
+              <Link href={docent.calendarHref} className="font-body text-[12px] uppercase font-semibold no-underline hover:underline" style={{ letterSpacing: "0.06em", color: GOLD_ACCENT }}>
+                Open docent calendar →
+              </Link>
+            }
+          >
+            Docent coverage
+          </PanelTitle>
+          <div className="font-body text-[12px] mb-3" style={{ color: "rgba(26,19,17,0.45)" }}>Upcoming public hours</div>
+          <div>
+            {docent.openings.map((o) => (
+              <div key={o.date} className="flex items-center justify-between gap-4 py-2.5" style={{ borderBottom: "1px solid rgba(123,45,38,0.06)" }}>
+                <div className="font-body text-[13px] font-semibold" style={{ color: WARM_BLACK }}>
+                  {o.weekday}, {fmtDate(o.date)}
+                </div>
+                <div className="flex items-center gap-6">
+                  <span className="font-body text-[13px]" style={{ color: "rgba(26,19,17,0.6)" }}>{o.hours}</span>
+                  <Link href={docent.calendarHref} className="font-body text-[12px] no-underline hover:underline" style={{ color: MUTED_RED }}>
+                    Check calendar
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-6" style={PANEL}>
+          <PanelTitle
+            extra={
+              <Link href="/admin/members" className="font-body text-[12px] uppercase font-semibold no-underline hover:underline" style={{ letterSpacing: "0.06em", color: GOLD_ACCENT }}>
+                Review all statuses →
+              </Link>
+            }
+          >
+            Membership
+          </PanelTitle>
+          <div>
+            {[
+              ["Membership records", membership.total, "/admin/members"],
+              ["Active", membership.active, "/admin/members?status=active"],
+              ["Expiring soon", membership.expiring_soon, "/admin/members?status=expiring_soon"],
+              ["Expired", membership.expired, "/admin/members?status=expired"],
+              ["Pending", membership.pending, "/admin/members?status=pending"],
+            ].map(([label, count, href], i) => (
+              <div key={label} className="flex items-center justify-between gap-4 py-2" style={{ borderBottom: "1px solid rgba(123,45,38,0.06)" }}>
+                <Link href={href} className="font-body text-[13px] no-underline hover:underline" style={{ color: "rgba(26,19,17,0.65)" }}>
+                  {label}
+                </Link>
+                <span className="font-display text-lg font-semibold" style={{ color: i === 0 ? WARM_BLACK : label === "Expired" ? DEEP_RED : WARM_BLACK }}>
+                  {count}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Community impact */}
+      <div className="p-6" style={PANEL}>
+        <PanelTitle extra={editing === "community_impact" ? null : <EditLink onClick={() => setEditing("community_impact")} />}>
+          Community impact
+        </PanelTitle>
+        {editing === "community_impact" ? (
+          <EntryEditor kind="community_impact" entry={entries.community_impact} onSaved={() => { setEditing(null); load(); }} onCancel={() => setEditing(null)} />
+        ) : entries.community_impact ? (
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <span className="font-display text-3xl font-semibold" style={{ color: DEEP_RED }}>
+              {entries.community_impact.title}
+            </span>
+            <span className="font-body text-[14px]" style={{ color: "rgba(26,19,17,0.6)" }}>
+              {entries.community_impact.detail}
+              {entries.community_impact.entry_date && ` · ${fmtDate(entries.community_impact.entry_date)}`}
+            </span>
+            {entries.community_impact.url && (
+              <a href={entries.community_impact.url} className="font-body text-[12px] uppercase font-semibold no-underline hover:underline" style={{ letterSpacing: "0.06em", color: GOLD_ACCENT }}>
+                Details →
+              </a>
+            )}
+          </div>
+        ) : (
+          <p className="font-body text-[13px] m-0" style={{ color: "rgba(26,19,17,0.4)" }}>
+            No highlight recorded yet — use Edit to add one (a school visit, program milestone, or attendance figure).
+          </p>
         )}
       </div>
     </div>
