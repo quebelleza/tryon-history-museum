@@ -42,6 +42,15 @@ const TABS = [
   { id: "unsubscribed", label: "Unsubscribed", set: { source: "", status: "unsubscribed" }, match: (so, st) => !so && st === "unsubscribed" },
 ];
 
+function CheckLine({ color, label, emails }) {
+  return (
+    <div>
+      <span className="font-semibold" style={{ color }}>{label}:</span>{" "}
+      <span style={{ color: "rgba(26,19,17,0.6)" }}>{emails.join(", ")}</span>
+    </div>
+  );
+}
+
 function parseEmails(text) {
   return [...new Set(
     text
@@ -70,6 +79,7 @@ export default function AdminEmailListSection() {
   const [addText, setAddText] = useState("");
   const [addResult, setAddResult] = useState(null);
   const [adding, setAdding] = useState(false);
+  const [checkResult, setCheckResult] = useState(null);
 
   const fetchList = useCallback(async () => {
     setLoading(true);
@@ -123,6 +133,22 @@ export default function AdminEmailListSection() {
     fetchList();
   }
 
+  // Live duplicate check — debounced classify of whatever is pasted so staff
+  // see which addresses already exist before sending anything.
+  useEffect(() => {
+    const emails = parseEmails(addText);
+    if (emails.length === 0) { setCheckResult(null); return; }
+    const t = setTimeout(async () => {
+      const res = await fetch("/api/admin/email-list", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "check", emails }),
+      });
+      if (res.ok) setCheckResult(await res.json());
+    }, 400);
+    return () => clearTimeout(t);
+  }, [addText]);
+
   async function submitAdds() {
     const emails = parseEmails(addText);
     if (emails.length === 0) return;
@@ -140,9 +166,19 @@ export default function AdminEmailListSection() {
     } else {
       setAddResult(data);
       setAddText("");
+      setCheckResult(null);
       fetchList();
     }
   }
+
+  // Group the checked emails by status for the preview breakdown.
+  const checkGroups = (() => {
+    if (!checkResult) return null;
+    const g = { member: [], subscribed: [], pending: [], unsubscribed: [], member_opted_out: [], new: [], invalid: checkResult.invalid || [] };
+    for (const [email, cls] of Object.entries(checkResult.results || {})) g[cls]?.push(email);
+    return g;
+  })();
+  const inviteCount = checkGroups ? checkGroups.new.length + checkGroups.pending.length + checkGroups.unsubscribed.length : null;
 
   function exportCsv() {
     const params = new URLSearchParams();
@@ -227,19 +263,31 @@ export default function AdminEmailListSection() {
             className="w-full font-body text-sm px-4 py-3 outline-none mb-3"
             style={{ ...selectStyle, resize: "vertical" }}
           />
+          {checkGroups && (
+            <div className="mb-4 space-y-1.5 font-body text-[12px]">
+              {checkGroups.new.length > 0 && <CheckLine color="#2D6A4F" label="New — will be invited" emails={checkGroups.new} />}
+              {checkGroups.member.length > 0 && <CheckLine color={GOLD_ACCENT} label="Already on the list as members — skipped" emails={checkGroups.member} />}
+              {checkGroups.subscribed.length > 0 && <CheckLine color={GOLD_ACCENT} label="Already subscribed — skipped" emails={checkGroups.subscribed} />}
+              {checkGroups.pending.length > 0 && <CheckLine color="#B8860B" label="Pending confirmation — invite will resend" emails={checkGroups.pending} />}
+              {checkGroups.unsubscribed.length > 0 && <CheckLine color="#B8860B" label="Previously unsubscribed — invite lets them rejoin" emails={checkGroups.unsubscribed} />}
+              {checkGroups.member_opted_out.length > 0 && <CheckLine color={DEEP_RED} label="Opted-out member — skipped" emails={checkGroups.member_opted_out} />}
+              {checkGroups.invalid.length > 0 && <CheckLine color={DEEP_RED} label="Invalid — skipped" emails={checkGroups.invalid} />}
+            </div>
+          )}
           <div className="flex items-center gap-4">
             <button
               onClick={submitAdds}
-              disabled={adding || !addText.trim()}
+              disabled={adding || !addText.trim() || inviteCount === 0}
               className="font-body text-[12px] font-semibold uppercase border-none cursor-pointer disabled:opacity-50"
               style={{ letterSpacing: "0.1em", color: "#FFFDF9", background: DEEP_RED, padding: "10px 22px" }}
             >
-              {adding ? "Sending…" : `Send ${parseEmails(addText).length || ""} confirmation${parseEmails(addText).length === 1 ? "" : "s"}`}
+              {adding ? "Sending…" : `Send ${inviteCount ?? parseEmails(addText).length} confirmation${(inviteCount ?? parseEmails(addText).length) === 1 ? "" : "s"}`}
             </button>
             {addResult && !addResult.error && (
               <span className="font-body text-[12px]" style={{ color: "#2D6A4F" }}>
                 {addResult.sent} confirmation{addResult.sent === 1 ? "" : "s"} sent
                 {addResult.existing ? ` · ${addResult.existing} already on the list` : ""}
+                {addResult.optedOut ? ` · ${addResult.optedOut} opted-out member${addResult.optedOut === 1 ? "" : "s"} skipped` : ""}
                 {addResult.invalid?.length ? ` · ${addResult.invalid.length} invalid skipped` : ""}
                 {addResult.failed ? ` · ${addResult.failed} failed` : ""}
               </span>
