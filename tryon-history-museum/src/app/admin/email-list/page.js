@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import AdminEmailListSection from "@/components/AdminEmailListSection";
 
 export const metadata = {
@@ -5,5 +6,9 @@ export const metadata = {
 };
 
 export default function AdminEmailListPage() {
-  return <AdminEmailListSection />;
+  return (
+    <Suspense>
+      <AdminEmailListSection />
+    </Suspense>
+  );
 }

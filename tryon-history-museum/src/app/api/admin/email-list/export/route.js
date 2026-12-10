@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
+import { randomBytes } from "node:crypto";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { buildEmailList, applyEmailListFilters } from "@/lib/email-list";
+import { hashToken } from "@/lib/newsletter.mjs";
 
 export const dynamic = "force-dynamic";
+
+const ORIGIN = "https://www.tryonhistorymuseum.org";
 
 function csvCell(v) {
   const s = v == null ? "" : String(v);
@@ -15,20 +20,37 @@ export async function GET(request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
 
   const supabase = createAdminClient();
+  const { searchParams } = new URL(request.url);
 
-  const [{ data: members }, { data: subscribers }] = await Promise.all([
-    supabase
-      .from("members")
-      .select("first_name, last_name, email, status, membership_tier, email_opted_out_at, unsubscribe_hash, created_at")
-      .order("email", { ascending: true }),
-    supabase
-      .from("newsletter_subscribers")
-      .select("email, status, confirmed_at, unsubscribed_at, unsubscribe_hash, created_at")
-      .order("email", { ascending: true }),
-  ]);
+  let rows;
+  try {
+    rows = await buildEmailList(supabase, { includeHashes: true });
+  } catch (e) {
+    return NextResponse.json({ error: e.message }, { status: 500 });
+  }
 
-  const subByEmail = new Map((subscribers || []).map((s) => [s.email, s]));
-  const memberEmails = new Set((members || []).map((m) => m.email));
+  const filtered = applyEmailListFilters(rows, {
+    search: searchParams.get("search") || "",
+    source: searchParams.get("source") || "",
+    status: searchParams.get("status") || "",
+  });
+
+  // Newsletter rows store only a hash of the unsubscribe token, so the raw
+  // token can't be recovered. Each export mints a fresh token and stores its
+  // hash — matching the "use your most recent email" rotation the unsubscribe
+  // flow already expects. Member tokens are stored raw, so no rotation needed.
+  const newsletters = filtered.filter((r) => r.source === "newsletter" && r.status !== "unsubscribed");
+  const unsubUrls = new Map();
+  await Promise.all(
+    newsletters.map(async (r) => {
+      const raw = randomBytes(32).toString("hex");
+      const { error } = await supabase
+        .from("newsletter_subscribers")
+        .update({ unsubscribe_hash: hashToken(raw) })
+        .eq("email", r.email);
+      if (!error) unsubUrls.set(r.email, `${ORIGIN}/newsletter/unsubscribe#${raw}`);
+    })
+  );
 
   const header = [
     "email",
@@ -43,46 +65,27 @@ export async function GET(request) {
     "unsubscribe_url",
   ];
 
-  const unsubUrl = (path, hash) =>
-    hash ? `https://www.tryonhistorymuseum.org${path}#${hash}` : "";
-
   const lines = [header.join(",")];
-
-  for (const m of members || []) {
-    const nl = subByEmail.get(m.email);
-    const optedOut = Boolean(m.email_opted_out_at) || nl?.status === "unsubscribed";
+  for (const r of filtered) {
+    const [first, ...rest] = r.name.split(" ");
+    const unsubUrl =
+      r.source === "member"
+        ? r.member_unsubscribe_hash
+          ? `${ORIGIN}/member/unsubscribe#${r.member_unsubscribe_hash}`
+          : ""
+        : unsubUrls.get(r.email) || "";
     lines.push(
       [
-        m.email,
-        m.first_name,
-        m.last_name,
-        "member",
-        optedOut ? "unsubscribed" : "subscribed",
-        m.status,
-        m.membership_tier,
-        nl?.confirmed_at || m.created_at,
-        m.email_opted_out_at || nl?.unsubscribed_at || "",
-        unsubUrl("/member/unsubscribe", m.unsubscribe_hash),
-      ]
-        .map(csvCell)
-        .join(",")
-    );
-  }
-
-  for (const s of subscribers || []) {
-    if (memberEmails.has(s.email)) continue;
-    lines.push(
-      [
-        s.email,
-        "",
-        "",
-        "newsletter",
-        s.status,
-        "",
-        "",
-        s.confirmed_at || s.created_at,
-        s.unsubscribed_at || "",
-        unsubUrl("/newsletter/unsubscribe", s.unsubscribe_hash),
+        r.email,
+        first,
+        rest.join(" "),
+        r.source,
+        r.status,
+        r.member_status || "",
+        r.tier || "",
+        r.subscribed_at,
+        r.opted_out_at || "",
+        unsubUrl,
       ]
         .map(csvCell)
         .join(",")

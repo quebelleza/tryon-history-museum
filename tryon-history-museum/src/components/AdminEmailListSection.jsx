@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 
 const WARM_BLACK = "#1A1311";
@@ -31,17 +32,44 @@ function ListStatusBadge({ status }) {
   );
 }
 
+// Tab presets set the (source, status) filter pair. A tab is active only when
+// the current pair matches exactly — refining the status dropdown within a
+// tab deselects it.
+const TABS = [
+  { id: "all", label: "All contacts", set: { source: "", status: "" }, match: (so, st) => !so && !st },
+  { id: "members", label: "Members", set: { source: "member", status: "" }, match: (so, st) => so === "member" && !st },
+  { id: "newsletter", label: "Newsletter only", set: { source: "newsletter", status: "" }, match: (so, st) => so === "newsletter" && !st },
+  { id: "unsubscribed", label: "Unsubscribed", set: { source: "", status: "unsubscribed" }, match: (so, st) => !so && st === "unsubscribed" },
+];
+
+function parseEmails(text) {
+  return [...new Set(
+    text
+      .split(/[\n,;\s]+/)
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean)
+  )];
+}
+
 export default function AdminEmailListSection() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+
   const [items, setItems] = useState([]);
   const [counts, setCounts] = useState({ total: 0, subscribed: 0, members: 0, newsletter: 0, optedOut: 0 });
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [sourceFilter, setSourceFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+  const [sourceFilter, setSourceFilter] = useState(() => searchParams.get("source") || "");
+  const [statusFilter, setStatusFilter] = useState(() => searchParams.get("status") || "");
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState("");
+  const [showAdd, setShowAdd] = useState(false);
+  const [addText, setAddText] = useState("");
+  const [addResult, setAddResult] = useState(null);
+  const [adding, setAdding] = useState(false);
 
   const fetchList = useCallback(async () => {
     setLoading(true);
@@ -68,6 +96,21 @@ export default function AdminEmailListSection() {
     setPage(1);
   }, [search, sourceFilter, statusFilter]);
 
+  // Keep the URL in sync so filtered views are bookmarkable.
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    if (sourceFilter) params.set("source", sourceFilter);
+    if (statusFilter) params.set("status", statusFilter);
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [search, sourceFilter, statusFilter, pathname, router]);
+
+  function applyTab(tab) {
+    setSourceFilter(tab.set.source);
+    setStatusFilter(tab.set.status);
+  }
+
   async function markUnsubscribed(email) {
     if (!confirm(`Mark ${email} as unsubscribed from all museum emails?`)) return;
     setWorking(email);
@@ -78,6 +121,27 @@ export default function AdminEmailListSection() {
     });
     setWorking("");
     fetchList();
+  }
+
+  async function submitAdds() {
+    const emails = parseEmails(addText);
+    if (emails.length === 0) return;
+    setAdding(true);
+    setAddResult(null);
+    const res = await fetch("/api/admin/email-list", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "add", emails }),
+    });
+    const data = await res.json();
+    setAdding(false);
+    if (!res.ok) {
+      setAddResult({ error: data.error || "Could not add subscribers." });
+    } else {
+      setAddResult(data);
+      setAddText("");
+      fetchList();
+    }
   }
 
   function exportCsv() {
@@ -94,6 +158,9 @@ export default function AdminEmailListSection() {
     color: WARM_BLACK,
   };
 
+  const tabCount = { all: counts.total, members: counts.members, newsletter: counts.newsletter, unsubscribed: counts.optedOut };
+  const activeTab = TABS.find((t) => t.match(sourceFilter, statusFilter))?.id;
+
   return (
     <div className="p-8 md:p-10 max-w-[1400px]">
       {/* Header */}
@@ -103,7 +170,7 @@ export default function AdminEmailListSection() {
             className="font-body text-[11px] uppercase mb-2"
             style={{ letterSpacing: "0.25em", color: GOLD_ACCENT }}
           >
-            Communications
+            Emails &amp; Contacts
           </div>
           <h1 className="font-display text-3xl font-light m-0" style={{ color: WARM_BLACK }}>
             Email List
@@ -112,34 +179,103 @@ export default function AdminEmailListSection() {
             </span>
           </h1>
         </div>
-        <button
-          onClick={exportCsv}
-          className="inline-block font-body text-[12px] font-semibold uppercase border-none cursor-pointer transition-all hover:brightness-110"
-          style={{
-            letterSpacing: "0.1em",
-            color: WARM_BLACK,
-            background: GOLD_ACCENT,
-            padding: "10px 22px",
-          }}
-        >
-          Export CSV
-        </button>
+        <div className="flex gap-3">
+          <button
+            onClick={() => setShowAdd((v) => !v)}
+            className="inline-block font-body text-[12px] font-semibold uppercase border cursor-pointer transition-all hover:brightness-105"
+            style={{
+              letterSpacing: "0.1em",
+              color: DEEP_RED,
+              background: "transparent",
+              borderColor: "rgba(123,45,38,0.25)",
+              padding: "10px 22px",
+            }}
+          >
+            Add Subscribers
+          </button>
+          <button
+            onClick={exportCsv}
+            className="inline-block font-body text-[12px] font-semibold uppercase border-none cursor-pointer transition-all hover:brightness-110"
+            style={{
+              letterSpacing: "0.1em",
+              color: WARM_BLACK,
+              background: GOLD_ACCENT,
+              padding: "10px 22px",
+            }}
+          >
+            Export CSV
+          </button>
+        </div>
       </div>
 
-      {/* Summary counts */}
-      <div className="flex flex-wrap gap-6 mb-6 font-body text-[12px]" style={{ color: "rgba(26,19,17,0.55)" }}>
-        <span>
-          <strong style={{ color: WARM_BLACK }}>{counts.members}</strong> members
-        </span>
-        <span>
-          <strong style={{ color: WARM_BLACK }}>{counts.newsletter}</strong> newsletter-only
-        </span>
-        <span>
-          <strong style={{ color: DEEP_RED }}>{counts.optedOut}</strong> unsubscribed
-        </span>
+      {/* Add subscribers — transcribing event sign-in sheets */}
+      {showAdd && (
+        <div className="mb-8 p-6" style={{ background: "#FFFDF9", border: "1px solid rgba(196,163,90,0.25)" }}>
+          <h2 className="font-display text-xl font-light m-0 mb-2" style={{ color: WARM_BLACK }}>
+            Add subscribers
+          </h2>
+          <p className="font-body text-[13px] m-0 mb-4" style={{ color: "rgba(26,19,17,0.55)", maxWidth: 640 }}>
+            Paste emails from an event sign-in sheet — one per line or comma-separated. Each address
+            gets a confirmation email and stays <em>Pending</em> until the person confirms. Nobody is
+            subscribed without clicking the link themselves.
+          </p>
+          <textarea
+            value={addText}
+            onChange={(e) => setAddText(e.target.value)}
+            rows={4}
+            placeholder={"jane@example.com\njohn@example.com, sally@example.com"}
+            className="w-full font-body text-sm px-4 py-3 outline-none mb-3"
+            style={{ ...selectStyle, resize: "vertical" }}
+          />
+          <div className="flex items-center gap-4">
+            <button
+              onClick={submitAdds}
+              disabled={adding || !addText.trim()}
+              className="font-body text-[12px] font-semibold uppercase border-none cursor-pointer disabled:opacity-50"
+              style={{ letterSpacing: "0.1em", color: "#FFFDF9", background: DEEP_RED, padding: "10px 22px" }}
+            >
+              {adding ? "Sending…" : `Send ${parseEmails(addText).length || ""} confirmation${parseEmails(addText).length === 1 ? "" : "s"}`}
+            </button>
+            {addResult && !addResult.error && (
+              <span className="font-body text-[12px]" style={{ color: "#2D6A4F" }}>
+                {addResult.sent} confirmation{addResult.sent === 1 ? "" : "s"} sent
+                {addResult.existing ? ` · ${addResult.existing} already on the list` : ""}
+                {addResult.invalid?.length ? ` · ${addResult.invalid.length} invalid skipped` : ""}
+                {addResult.failed ? ` · ${addResult.failed} failed` : ""}
+              </span>
+            )}
+            {addResult?.error && (
+              <span className="font-body text-[12px]" style={{ color: DEEP_RED }}>{addResult.error}</span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* View tabs */}
+      <div className="flex flex-wrap gap-0 mb-6" style={{ borderBottom: "1px solid rgba(123,45,38,0.12)" }}>
+        {TABS.map((t) => {
+          const active = activeTab === t.id;
+          return (
+            <button
+              key={t.id}
+              onClick={() => applyTab(t)}
+              className="font-body text-[12px] uppercase font-semibold bg-transparent border-none cursor-pointer px-4 py-2.5 -mb-px"
+              style={{
+                letterSpacing: "0.08em",
+                color: active ? DEEP_RED : "rgba(26,19,17,0.45)",
+                borderBottom: active ? `2px solid ${DEEP_RED}` : "2px solid transparent",
+              }}
+            >
+              {t.label}
+              <span className="ml-1.5 font-normal" style={{ color: active ? MUTED_RED : "rgba(26,19,17,0.3)" }}>
+                {tabCount[t.id]}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Filters */}
+      {/* Search + status refinement */}
       <div className="flex flex-wrap gap-3 mb-6">
         <input
           type="text"
@@ -149,16 +285,6 @@ export default function AdminEmailListSection() {
           className="font-body text-sm px-4 py-2.5 outline-none flex-1 min-w-[200px]"
           style={{ ...selectStyle }}
         />
-        <select
-          value={sourceFilter}
-          onChange={(e) => setSourceFilter(e.target.value)}
-          className="font-body text-[13px] px-3 py-2.5 outline-none cursor-pointer"
-          style={selectStyle}
-        >
-          <option value="">All Sources</option>
-          <option value="member">Members</option>
-          <option value="newsletter">Newsletter Only</option>
-        </select>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}

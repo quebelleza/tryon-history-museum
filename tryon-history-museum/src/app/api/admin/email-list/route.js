@@ -1,74 +1,13 @@
 import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { buildEmailList, applyEmailListFilters } from "@/lib/email-list";
+import { inviteNewsletterSubscriber } from "@/lib/newsletter-invite";
 
 export const dynamic = "force-dynamic";
 
-async function buildEmailList(supabase) {
-  const [{ data: members, error: mErr }, { data: subscribers, error: sErr }] =
-    await Promise.all([
-      supabase
-        .from("members")
-        .select("id, first_name, last_name, email, status, membership_tier, email_opted_out_at, created_at")
-        .order("email", { ascending: true }),
-      supabase
-        .from("newsletter_subscribers")
-        .select("email, status, confirmed_at, unsubscribed_at, created_at")
-        .order("email", { ascending: true }),
-    ]);
-
-  if (mErr) throw new Error(mErr.message);
-  if (sErr) throw new Error(sErr.message);
-
-  const subByEmail = new Map((subscribers || []).map((s) => [s.email, s]));
-  const rows = [];
-
-  for (const m of members || []) {
-    const nl = subByEmail.get(m.email);
-    // Any opt-out signal in either stream suppresses the address entirely.
-    const optedOut = Boolean(m.email_opted_out_at) || nl?.status === "unsubscribed";
-    rows.push({
-      email: m.email,
-      name: `${m.first_name || ""} ${m.last_name || ""}`.trim(),
-      source: "member",
-      member_id: m.id,
-      member_status: m.status,
-      tier: m.membership_tier,
-      status: optedOut ? "unsubscribed" : "subscribed",
-      subscribed_at: nl?.confirmed_at || m.created_at,
-      opted_out_at: m.email_opted_out_at || nl?.unsubscribed_at || null,
-    });
-  }
-
-  const memberEmails = new Set((members || []).map((m) => m.email));
-  for (const s of subscribers || []) {
-    if (memberEmails.has(s.email)) continue;
-    rows.push({
-      email: s.email,
-      name: "",
-      source: "newsletter",
-      member_id: null,
-      member_status: null,
-      tier: null,
-      status: s.status,
-      subscribed_at: s.confirmed_at || s.created_at,
-      opted_out_at: s.unsubscribed_at || null,
-    });
-  }
-
-  return rows;
-}
-
-function applyFilters(rows, { search, source, status }) {
-  const q = search.trim().toLowerCase();
-  return rows.filter((r) => {
-    if (source && r.source !== source) return false;
-    if (status && r.status !== status) return false;
-    if (q && !r.email.toLowerCase().includes(q) && !r.name.toLowerCase().includes(q))
-      return false;
-    return true;
-  });
-}
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_INVITES = 100;
 
 export async function GET(request) {
   const { hasAdminAccess, role } = await verifyAdmin();
@@ -95,7 +34,7 @@ export async function GET(request) {
     optedOut: rows.filter((r) => r.status === "unsubscribed").length,
   };
 
-  const filtered = applyFilters(rows, {
+  const filtered = applyEmailListFilters(rows, {
     search: searchParams.get("search") || "",
     source: searchParams.get("source") || "",
     status: searchParams.get("status") || "",
@@ -119,8 +58,40 @@ export async function POST(request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
+  if (body.action === "add") {
+    return addSubscribers(body);
+  }
+  if (body.action === "unsubscribe") {
+    return markUnsubscribed(body);
+  }
+  return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+}
+
+// Bulk invite — used for transcribing event sign-in sheets. Each address
+// goes through the same double opt-in as the public form.
+async function addSubscribers(body) {
+  const raw = Array.isArray(body.emails) ? body.emails : [];
+  const emails = [...new Set(raw.map((e) => String(e).trim().toLowerCase()).filter(Boolean))];
+  if (emails.length === 0 || emails.length > MAX_INVITES)
+    return NextResponse.json({ error: `Provide 1–${MAX_INVITES} email addresses.` }, { status: 400 });
+
+  const invalid = emails.filter((e) => e.length > 254 || !EMAIL_RE.test(e));
+  const candidates = emails.filter((e) => !invalid.includes(e));
+
+  let sent = 0, existing = 0, failed = 0;
+  for (const email of candidates) {
+    const result = await inviteNewsletterSubscriber(email);
+    if (result === "sent") sent++;
+    else if (result === "existing") existing++;
+    else failed++;
+  }
+
+  return NextResponse.json({ success: true, sent, existing, invalid, failed });
+}
+
+async function markUnsubscribed(body) {
   const email = String(body.email || "").trim().toLowerCase();
-  if (body.action !== "unsubscribe" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+  if (!EMAIL_RE.test(email))
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
 
   const supabase = createAdminClient();

@@ -8,14 +8,22 @@ const WARM_BLACK = "#1A1311";
 const GOLD_ACCENT = "#C4A35A";
 const DEEP_RED = "#7B2D26";
 
-const navItems = [
-  { label: "Dashboard", href: "/admin/dashboard", icon: "📊" },
-  { label: "All Members", href: "/admin/members", icon: "👥" },
-  { label: "Add Member", href: "/admin/members/new", icon: "➕" },
-  { label: "Finances", href: "/admin/finances", icon: "$", adminOnly: true },
-  { label: "Patron Management", href: "/admin/patrons", icon: "✦" },
-  { label: "Volunteers", href: "/admin/volunteers", icon: "🤝" },
-  { label: "Email List", href: "/admin/email-list", icon: "✉" },
+const navSections = [
+  {
+    label: "Membership",
+    items: [
+      { label: "Dashboard", href: "/admin/dashboard", icon: "📊" },
+      { label: "All Members", href: "/admin/members", icon: "👥" },
+      { label: "Add Member", href: "/admin/members/new", icon: "➕" },
+      { label: "Patron Management", href: "/admin/patrons", icon: "✦" },
+      { label: "Volunteers", href: "/admin/volunteers", icon: "🤝" },
+      { label: "Finances", href: "/admin/finances", icon: "$", adminOnly: true },
+    ],
+  },
+  {
+    label: "Emails & Contacts",
+    items: [{ label: "Email List", href: "/admin/email-list", icon: "✉" }],
+  },
 ];
 
 export default function AdminSidebar({ role }) {
@@ -63,27 +71,39 @@ export default function AdminSidebar({ role }) {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
-        {navItems.filter((item) => !item.adminOnly || role === "admin").map((item) => {
-          const isActive =
-            item.href === "/admin/members"
-              ? pathname === "/admin/members"
-              : pathname.startsWith(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="flex items-center gap-3 no-underline px-3 py-2.5 rounded transition-all duration-200"
-              style={{
-                background: isActive ? "rgba(196,163,90,0.1)" : "transparent",
-                color: isActive ? GOLD_ACCENT : "rgba(250,247,244,0.55)",
-              }}
+      <nav className="flex-1 py-4 px-3 space-y-5 overflow-y-auto">
+        {navSections.map((section) => (
+          <div key={section.label}>
+            <div
+              className="font-body text-[10px] uppercase font-semibold px-3 pb-2"
+              style={{ letterSpacing: "0.18em", color: "rgba(196,163,90,0.5)" }}
             >
-              <span className="text-sm">{item.icon}</span>
-              <span className="font-body text-[13px] font-medium">{item.label}</span>
-            </Link>
-          );
-        })}
+              {section.label}
+            </div>
+            <div className="space-y-1">
+              {section.items.filter((item) => !item.adminOnly || role === "admin").map((item) => {
+                const isActive =
+                  item.href === "/admin/members"
+                    ? pathname === "/admin/members"
+                    : pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="flex items-center gap-3 no-underline px-3 py-2.5 rounded transition-all duration-200"
+                    style={{
+                      background: isActive ? "rgba(196,163,90,0.1)" : "transparent",
+                      color: isActive ? GOLD_ACCENT : "rgba(250,247,244,0.55)",
+                    }}
+                  >
+                    <span className="text-sm">{item.icon}</span>
+                    <span className="font-body text-[13px] font-medium">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
       {/* Bottom actions */}
