@@ -13,6 +13,14 @@ function etToday() {
   return new Date().toLocaleDateString("en-CA", { timeZone: ET });
 }
 
+// UTC offset for a given ET date, e.g. "-05:00" in winter, "-04:00" in summer.
+function etOffset(dateStr) {
+  const name = new Intl.DateTimeFormat("en-US", { timeZone: ET, timeZoneName: "longOffset" })
+    .formatToParts(new Date(`${dateStr}T12:00:00Z`))
+    .find((p) => p.type === "timeZoneName")?.value;
+  return (name || "GMT-05:00").replace("GMT", "");
+}
+
 function periodRange(key, today) {
   const [y, m] = today.split("-").map(Number);
   if (key === "last_month") {
@@ -91,7 +99,7 @@ export async function GET(request) {
   try {
     const far = new Date(Date.UTC(...today.split("-").map(Number).map((v, i) => (i === 1 ? v - 1 : v))));
     const timeMax = new Date(far.getTime() + 45 * 86400000).toISOString();
-    calEvents = await fetchCalendarEvents(`${today}T00:00:00-05:00`, timeMax);
+    calEvents = await fetchCalendarEvents(`${today}T00:00:00${etOffset(today)}`, timeMax);
   } catch {
     calEvents = null;
   }

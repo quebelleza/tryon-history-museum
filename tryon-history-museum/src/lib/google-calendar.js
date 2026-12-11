@@ -1,59 +1,74 @@
-import { createSign } from "node:crypto";
-
-// Read the THM Google Calendar via a service account the calendar is shared
-// with. Config: GOOGLE_SERVICE_ACCOUNT_JSON (full key JSON) and optionally
-// GOOGLE_CALENDAR_ID (defaults to the info@ calendar). Returns null when not
-// configured so callers fall back to the manual behaviour.
-const TOKEN_URL = "https://oauth2.googleapis.com/token";
+// Read the THM Google Calendar via Workload Identity Federation — Vercel's
+// per-request OIDC token is exchanged at Google STS and used to impersonate a
+// service account the calendar is shared with. No keys are stored or issued.
+//
+// Config env vars:
+//   GCP_PROJECT_NUMBER                  e.g. 123456789012
+//   GCP_SERVICE_ACCOUNT_EMAIL           thm-website-reader@<project>.iam.gserviceaccount.com
+//   GCP_WORKLOAD_IDENTITY_POOL_ID       e.g. vercel
+//   GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID e.g. vercel
+//   GOOGLE_CALENDAR_ID                  optional, defaults to the info@ calendar
+// VERCEL_OIDC_TOKEN is injected by Vercel automatically on every invocation.
+// Returns null when not configured so callers fall back to manual behaviour.
+const STS_URL = "https://sts.googleapis.com/v1/token";
 const SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
 const CALENDAR_ID = process.env.GOOGLE_CALENDAR_ID || "info@tryonhistorymuseum.org";
 const CACHE_MS = 15 * 60 * 1000;
 
 const cache = { token: null, tokenExp: 0, events: null };
 
-function credentials() {
-  const raw = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed.client_email && parsed.private_key ? parsed : null;
-  } catch {
+function wifConfig() {
+  const subjectToken = process.env.VERCEL_OIDC_TOKEN;
+  const { GCP_PROJECT_NUMBER, GCP_SERVICE_ACCOUNT_EMAIL, GCP_WORKLOAD_IDENTITY_POOL_ID, GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID } = process.env;
+  if (!subjectToken || !GCP_PROJECT_NUMBER || !GCP_SERVICE_ACCOUNT_EMAIL || !GCP_WORKLOAD_IDENTITY_POOL_ID || !GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID)
     return null;
-  }
+  return {
+    subjectToken,
+    serviceAccount: GCP_SERVICE_ACCOUNT_EMAIL,
+    audience: `//iam.googleapis.com/projects/${GCP_PROJECT_NUMBER}/locations/global/workloadIdentityPools/${GCP_WORKLOAD_IDENTITY_POOL_ID}/providers/${GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID}`,
+  };
 }
 
-async function accessToken(creds) {
+// OIDC subject token → STS access token → impersonated SA access token.
+async function accessToken(cfg) {
   if (cache.token && cache.tokenExp > Date.now() + 60_000) return cache.token;
-  const now = Math.floor(Date.now() / 1000);
-  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-  const unsigned = `${b64({ alg: "RS256", typ: "JWT" })}.${b64({
-    iss: creds.client_email,
-    scope: SCOPE,
-    aud: TOKEN_URL,
-    iat: now,
-    exp: now + 3600,
-  })}`;
-  const sign = createSign("RSA-SHA256");
-  sign.update(unsigned);
-  const assertion = `${unsigned}.${sign.sign(creds.private_key, "base64url")}`;
 
-  const res = await fetch(TOKEN_URL, {
+  const stsRes = await fetch(STS_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: `grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${assertion}`,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      grantType: "urn:ietf:params:oauth:grant-type:token-exchange",
+      requestedTokenType: "urn:ietf:params:oauth:token-type:access_token",
+      subjectTokenType: "urn:ietf:params:oauth:token-type:jwt",
+      subjectToken: cfg.subjectToken,
+      audience: cfg.audience,
+      scope: SCOPE,
+    }),
   });
-  if (!res.ok) throw new Error("Google auth failed");
-  const data = await res.json();
-  cache.token = data.access_token;
-  cache.tokenExp = Date.now() + (data.expires_in || 3600) * 1000;
+  if (!stsRes.ok) throw new Error(`WIF token exchange ${stsRes.status}`);
+  const stsToken = (await stsRes.json()).access_token;
+
+  const impRes = await fetch(
+    `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(cfg.serviceAccount)}:generateAccessToken`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${stsToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ scope: [SCOPE] }),
+    }
+  );
+  if (!impRes.ok) throw new Error(`SA impersonation ${impRes.status}`);
+  const data = await impRes.json();
+  cache.token = data.accessToken;
+  cache.tokenExp = new Date(data.expireTime).getTime();
   return cache.token;
 }
 
-// Returns [{summary, description, date:'YYYY-MM-DD', start, end, allDay}] for
+// Returns [{summary, description, date:'YYYY-MM-DD', start, allDay}] for
 // events starting within [timeMinISO, timeMaxISO], or null when unconfigured.
+// singleEvents expands recurring instances; cancelled instances are dropped.
 export async function fetchCalendarEvents(timeMinISO, timeMaxISO) {
-  const creds = credentials();
-  if (!creds) return null;
+  const cfg = wifConfig();
+  if (!cfg) return null;
   if (
     cache.events &&
     cache.events.at > Date.now() - CACHE_MS &&
@@ -62,14 +77,14 @@ export async function fetchCalendarEvents(timeMinISO, timeMaxISO) {
   )
     return cache.events.items;
 
-  const token = await accessToken(creds);
+  const token = await accessToken(cfg);
   const params = new URLSearchParams({
     timeMin: timeMinISO,
     timeMax: timeMaxISO,
     singleEvents: "true",
     orderBy: "startTime",
     maxResults: "200",
-    fields: "items(summary,description,start,end)",
+    fields: "items(summary,description,status,start,end)",
   });
   const res = await fetch(
     `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?${params}`,
@@ -78,6 +93,7 @@ export async function fetchCalendarEvents(timeMinISO, timeMaxISO) {
   if (!res.ok) throw new Error(`Google Calendar ${res.status}`);
   const data = await res.json();
   const items = (data.items || [])
+    .filter((e) => e.status !== "cancelled")
     .map((e) => ({
       summary: e.summary || "",
       description: e.description || "",
@@ -103,6 +119,6 @@ export function docentCoverage(eventsOnDate) {
   );
   if (!ev) return { status: "unknown" };
   if (VACANT_RE.test(ev.summary)) return { status: "needed" };
-  const name = ev.summary.replace(/^docent[:\s\u2013\u2014-]*/i, "").trim();
+  const name = ev.summary.replace(/^docent[:\s–—-]*/i, "").trim();
   return { status: "covered", name: name || "Assigned" };
 }
