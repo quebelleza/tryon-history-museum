@@ -167,18 +167,33 @@ export default function AdminMembersSection() {
             </span>
           </h1>
         </div>
-        <Link
-          href="/admin/members/new"
-          className="inline-block font-body text-[12px] font-semibold uppercase no-underline transition-all hover:brightness-110"
-          style={{
-            letterSpacing: "0.1em",
-            color: WARM_BLACK,
-            background: GOLD_ACCENT,
-            padding: "10px 22px",
-          }}
-        >
-          + Add Member
-        </Link>
+        <div className="flex gap-3">
+          <a
+            href="/api/admin/members/export"
+            className="inline-block font-body text-[12px] font-semibold uppercase no-underline transition-all hover:brightness-105"
+            style={{
+              letterSpacing: "0.1em",
+              color: DEEP_RED,
+              background: "transparent",
+              border: "1px solid rgba(123,45,38,0.25)",
+              padding: "10px 22px",
+            }}
+          >
+            Export CSV
+          </a>
+          <Link
+            href="/admin/members/new"
+            className="inline-block font-body text-[12px] font-semibold uppercase no-underline transition-all hover:brightness-110"
+            style={{
+              letterSpacing: "0.1em",
+              color: WARM_BLACK,
+              background: GOLD_ACCENT,
+              padding: "10px 22px",
+            }}
+          >
+            + Add Member
+          </Link>
+        </div>
       </div>
 
       {/* Filters */}
