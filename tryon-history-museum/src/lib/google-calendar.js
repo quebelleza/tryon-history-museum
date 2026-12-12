@@ -19,13 +19,15 @@ const cache = { token: null, tokenExp: 0, events: null };
 
 function wifConfig(subjectToken) {
   if (!subjectToken) subjectToken = process.env.VERCEL_OIDC_TOKEN;
-  const { GCP_PROJECT_NUMBER, GCP_SERVICE_ACCOUNT_EMAIL, GCP_WORKLOAD_IDENTITY_POOL_ID, GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID } = process.env;
-  if (!subjectToken || !GCP_PROJECT_NUMBER || !GCP_SERVICE_ACCOUNT_EMAIL || !GCP_WORKLOAD_IDENTITY_POOL_ID || !GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID)
+  const { GCP_AUDIENCE, GCP_PROJECT_NUMBER, GCP_SERVICE_ACCOUNT_EMAIL, GCP_WORKLOAD_IDENTITY_POOL_ID, GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID } = process.env;
+  if (!subjectToken || !GCP_SERVICE_ACCOUNT_EMAIL || !(GCP_AUDIENCE || (GCP_PROJECT_NUMBER && GCP_WORKLOAD_IDENTITY_POOL_ID && GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID)))
     return null;
   return {
     subjectToken,
     serviceAccount: GCP_SERVICE_ACCOUNT_EMAIL,
-    audience: `//iam.googleapis.com/projects/${GCP_PROJECT_NUMBER}/locations/global/workloadIdentityPools/${GCP_WORKLOAD_IDENTITY_POOL_ID}/providers/${GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID}`,
+    audience: GCP_AUDIENCE
+      ? GCP_AUDIENCE.replace(/^https:/, "")
+      : `//iam.googleapis.com/projects/${GCP_PROJECT_NUMBER}/locations/global/workloadIdentityPools/${GCP_WORKLOAD_IDENTITY_POOL_ID}/providers/${GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID}`,
   };
 }
 
@@ -111,7 +113,7 @@ export async function fetchCalendarEvents(timeMinISO, timeMaxISO, subjectToken) 
 
 // Diagnostics for the ?caldebug=1 view: which env vars reached the runtime.
 export function calendarEnvStatus(oidcHeader) {
-  const keys = ["VERCEL_OIDC_TOKEN", "GCP_PROJECT_NUMBER", "GCP_SERVICE_ACCOUNT_EMAIL", "GCP_WORKLOAD_IDENTITY_POOL_ID", "GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID", "GOOGLE_CALENDAR_ID"];
+  const keys = ["VERCEL_OIDC_TOKEN", "GCP_AUDIENCE", "GCP_PROJECT_NUMBER", "GCP_SERVICE_ACCOUNT_EMAIL", "GCP_WORKLOAD_IDENTITY_POOL_ID", "GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID", "GOOGLE_CALENDAR_ID"];
   const out = { "x-vercel-oidc-token header": oidcHeader ? "present" : null };
   for (const k of keys) {
     const v = process.env[k];
