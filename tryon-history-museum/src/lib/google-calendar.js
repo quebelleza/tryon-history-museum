@@ -70,10 +70,11 @@ async function accessToken(cfg) {
 // Returns [{summary, description, date:'YYYY-MM-DD', start, allDay}] for
 // events starting within [timeMinISO, timeMaxISO], or null when unconfigured.
 // singleEvents expands recurring instances; cancelled instances are dropped.
-export async function fetchCalendarEvents(timeMinISO, timeMaxISO, subjectToken) {
+export async function fetchCalendarEvents(timeMinISO, timeMaxISO, subjectToken, force) {
   const cfg = wifConfig(subjectToken);
   if (!cfg) return null;
   if (
+    !force &&
     cache.events &&
     cache.events.at > Date.now() - CACHE_MS &&
     cache.events.min <= timeMinISO &&

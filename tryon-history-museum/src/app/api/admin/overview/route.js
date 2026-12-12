@@ -116,7 +116,8 @@ export async function GET(request) {
     calEvents = await fetchCalendarEvents(
       `${today}T00:00:00${etOffset(today)}`,
       timeMax,
-      request.headers.get("x-vercel-oidc-token")
+      request.headers.get("x-vercel-oidc-token"),
+      Boolean(searchParams.get("refresh"))
     );
   } catch (err) {
     calError = err?.message || "unknown";
