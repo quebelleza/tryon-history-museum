@@ -42,17 +42,24 @@ function EntryEditor({ kind, entry, onSaved, onCancel }) {
     url: entry?.url || "",
   });
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
   const field = { background: "#FFFDF9", border: "1px solid rgba(123,45,38,0.14)", color: WARM_BLACK };
 
   async function save(e) {
     e.preventDefault();
     setSaving(true);
-    await fetch("/api/admin/dashboard-content", {
+    setSaveError(null);
+    const res = await fetch("/api/admin/dashboard-content", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind, ...form }),
     });
     setSaving(false);
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      setSaveError(body.error || `Save failed (${res.status})`);
+      return;
+    }
     onSaved();
   }
 
@@ -65,6 +72,11 @@ function EntryEditor({ kind, entry, onSaved, onCancel }) {
         <input value={form.entry_time} onChange={(e) => setForm((f) => ({ ...f, entry_time: e.target.value }))} placeholder="Time (e.g. 5:30 pm)" className="flex-1 px-3 py-2 font-body text-sm" style={field} />
       </div>
       <input value={form.url} onChange={(e) => setForm((f) => ({ ...f, url: e.target.value }))} placeholder="Link URL (optional)" className="w-full px-3 py-2 font-body text-sm" style={field} />
+      {saveError && (
+        <p className="font-body text-xs" style={{ color: DEEP_RED }} role="alert">
+          {saveError}
+        </p>
+      )}
       <div className="flex gap-3 pt-1">
         <button type="submit" disabled={saving} className="font-body text-[11px] uppercase font-semibold border-none cursor-pointer disabled:opacity-50" style={{ letterSpacing: "0.08em", color: "#FFFDF9", background: DEEP_RED, padding: "7px 16px" }}>
           {saving ? "Saving…" : "Save"}
