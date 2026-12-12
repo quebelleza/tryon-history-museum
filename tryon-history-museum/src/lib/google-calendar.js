@@ -42,10 +42,11 @@ async function accessToken(cfg) {
       subjectTokenType: "urn:ietf:params:oauth:token-type:jwt",
       subjectToken: cfg.subjectToken,
       audience: cfg.audience,
-      scope: SCOPE,
+      scope: "https://www.googleapis.com/auth/cloud-platform",
     }),
   });
-  if (!stsRes.ok) throw new Error(`WIF token exchange ${stsRes.status}`);
+  if (!stsRes.ok)
+    throw new Error(`WIF token exchange ${stsRes.status}: ${(await stsRes.text()).slice(0, 300)}`);
   const stsToken = (await stsRes.json()).access_token;
 
   const impRes = await fetch(
@@ -56,7 +57,8 @@ async function accessToken(cfg) {
       body: JSON.stringify({ scope: [SCOPE] }),
     }
   );
-  if (!impRes.ok) throw new Error(`SA impersonation ${impRes.status}`);
+  if (!impRes.ok)
+    throw new Error(`SA impersonation ${impRes.status}: ${(await impRes.text()).slice(0, 300)}`);
   const data = await impRes.json();
   cache.token = data.accessToken;
   cache.tokenExp = new Date(data.expireTime).getTime();
@@ -90,7 +92,8 @@ export async function fetchCalendarEvents(timeMinISO, timeMaxISO, subjectToken) 
     `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?${params}`,
     { headers: { Authorization: `Bearer ${token}` } }
   );
-  if (!res.ok) throw new Error(`Google Calendar ${res.status}`);
+  if (!res.ok)
+    throw new Error(`Google Calendar ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = await res.json();
   const items = (data.items || [])
     .filter((e) => e.status !== "cancelled")
