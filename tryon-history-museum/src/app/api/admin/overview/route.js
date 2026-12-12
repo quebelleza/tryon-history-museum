@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fetchCalendarEvents, docentCoverage } from "@/lib/google-calendar";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,14 @@ const pad = (n) => String(n).padStart(2, "0");
 // Museum date boundaries live in America/New_York.
 function etToday() {
   return new Date().toLocaleDateString("en-CA", { timeZone: ET });
+}
+
+// UTC offset for a given ET date, e.g. "-05:00" in winter, "-04:00" in summer.
+function etOffset(dateStr) {
+  const name = new Intl.DateTimeFormat("en-US", { timeZone: ET, timeZoneName: "longOffset" })
+    .formatToParts(new Date(`${dateStr}T12:00:00Z`))
+    .find((p) => p.type === "timeZoneName")?.value;
+  return (name || "GMT-05:00").replace("GMT", "");
 }
 
 function periodRange(key, today) {
@@ -84,6 +93,45 @@ export async function GET(request) {
 
   const entries = Object.fromEntries((entriesRes.data || []).map((e) => [e.kind, e]));
 
+  // Google Calendar (service account). Null when not configured or on failure —
+  // panels fall back to computed openings and the manual entry.
+  let calEvents = null;
+  try {
+    const far = new Date(Date.UTC(...today.split("-").map(Number).map((v, i) => (i === 1 ? v - 1 : v))));
+    const timeMax = new Date(far.getTime() + 45 * 86400000).toISOString();
+    calEvents = await fetchCalendarEvents(`${today}T00:00:00${etOffset(today)}`, timeMax);
+  } catch {
+    calEvents = null;
+  }
+  const calByDate = new Map();
+  for (const e of calEvents || []) {
+    if (!calByDate.has(e.date)) calByDate.set(e.date, []);
+    calByDate.get(e.date).push(e);
+  }
+
+  const openings = nextOpenings(today).map((o) => ({
+    ...o,
+    coverage: calEvents ? docentCoverage(calByDate.get(o.date) || []) : null,
+  }));
+
+  // Up next: the next calendar event wins when calendar data is available;
+  // the manual entry remains as fallback and override display.
+  const nextCal = (calEvents || []).find((e) => e.date >= today);
+  const upNext = nextCal
+    ? {
+        title: nextCal.summary,
+        detail: "From the museum calendar",
+        entry_date: nextCal.date,
+        entry_time: nextCal.allDay
+          ? "All day"
+          : new Date(nextCal.start).toLocaleTimeString("en-US", { timeZone: ET, hour: "numeric", minute: "2-digit" }).toLowerCase(),
+        url: entries.up_next?.url || null,
+        source: "calendar",
+      }
+    : entries.up_next
+      ? { ...entries.up_next, source: "manual" }
+      : null;
+
   // Financial snapshot — admin only, matching the Finances page gate.
   let finance = null;
   if (isAdmin) {
@@ -137,8 +185,12 @@ export async function GET(request) {
       today,
       membership,
       needsAttention,
-      docent: { openings: nextOpenings(today), coverageKnown: false, calendarHref: "/admin/volunteers" },
-      entries: { up_next: entries.up_next || null, community_impact: entries.community_impact || null },
+      docent: {
+        openings,
+        coverageKnown: Boolean(calEvents),
+        calendarHref: "https://calendar.google.com/calendar/u/0?cid=aW5mb0B0cnlvbmhpc3RvcnltdXNldW0ub3Jn",
+      },
+      entries: { up_next: upNext, community_impact: entries.community_impact || null },
       finance,
       isAdmin,
     },

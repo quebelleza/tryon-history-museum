@@ -252,9 +252,9 @@ export default function AdminDashboardSection() {
         <div className="lg:col-span-2 p-6" style={PANEL}>
           <PanelTitle
             extra={
-              <Link href={docent.calendarHref} className="font-body text-[12px] uppercase font-semibold no-underline hover:underline" style={{ letterSpacing: "0.06em", color: GOLD_ACCENT }}>
+              <a href={docent.calendarHref} target="_blank" rel="noreferrer" className="font-body text-[12px] uppercase font-semibold no-underline hover:underline" style={{ letterSpacing: "0.06em", color: GOLD_ACCENT }}>
                 Open docent calendar →
-              </Link>
+              </a>
             }
           >
             Docent coverage
@@ -268,9 +268,19 @@ export default function AdminDashboardSection() {
                 </div>
                 <div className="flex items-center gap-6">
                   <span className="font-body text-[13px]" style={{ color: "rgba(26,19,17,0.6)" }}>{o.hours}</span>
-                  <Link href={docent.calendarHref} className="font-body text-[12px] no-underline hover:underline" style={{ color: MUTED_RED }}>
-                    Check calendar
-                  </Link>
+                  {o.coverage?.status === "covered" ? (
+                    <span className="font-body text-[12px] font-semibold" style={{ color: "#2D6A4F" }}>
+                      Covered{o.coverage.name ? ` · ${o.coverage.name}` : ""}
+                    </span>
+                  ) : o.coverage?.status === "needed" ? (
+                    <span className="font-body text-[12px] font-semibold" style={{ color: DEEP_RED }}>
+                      Docent needed
+                    </span>
+                  ) : (
+                    <a href={docent.calendarHref} target="_blank" rel="noreferrer" className="font-body text-[12px] no-underline hover:underline" style={{ color: MUTED_RED }}>
+                      Check calendar
+                    </a>
+                  )}
                 </div>
               </div>
             ))}
