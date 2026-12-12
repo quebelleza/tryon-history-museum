@@ -1,34 +1,75 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
+import {
+  LayoutDashboard,
+  Users,
+  UserPlus,
+  Gem,
+  HeartHandshake,
+  CalendarDays,
+  CalendarClock,
+  Landmark,
+  Mail,
+  Send,
+  LogOut,
+  ArrowLeft,
+  Menu,
+  X,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 const WARM_BLACK = "#1A1311";
 const GOLD_ACCENT = "#C4A35A";
-const DEEP_RED = "#7B2D26";
+const IVORY = "#FAF7F4";
+const CALENDAR_URL =
+  "https://calendar.google.com/calendar/u/0?cid=aW5mb0B0cnlvbmhpc3RvcnltdXNldW0ub3Jn";
 
 const navSections = [
   {
-    label: "Membership",
+    label: "Dashboard",
     items: [
-      { label: "Overview", href: "/admin/dashboard", icon: "📊" },
-      { label: "All Members", href: "/admin/members", icon: "👥" },
-      { label: "Add Member", href: "/admin/members/new", icon: "➕" },
-      { label: "Patron Management", href: "/admin/patrons", icon: "✦" },
-      { label: "Volunteers", href: "/admin/volunteers", icon: "🤝" },
-      { label: "Finances", href: "/admin/finances", icon: "$", adminOnly: true },
+      { label: "Museum Overview", href: "/admin/dashboard", icon: LayoutDashboard },
     ],
   },
   {
-    label: "Emails & Contacts",
-    items: [{ label: "Email List", href: "/admin/email-list", icon: "✉" }],
+    label: "Membership",
+    items: [
+      { label: "All Members", href: "/admin/members", icon: Users },
+      { label: "Add Member", href: "/admin/members/new", icon: UserPlus },
+      { label: "Patron Management", href: "/admin/patrons", icon: Gem },
+    ],
+  },
+  {
+    label: "Operations",
+    items: [
+      { label: "Volunteers", href: "/admin/volunteers", icon: HeartHandshake },
+      { label: "Museum Calendar", href: CALENDAR_URL, icon: CalendarDays, external: true },
+      { label: "Docent Schedule", href: "/admin/dashboard#docent-coverage", icon: CalendarClock },
+    ],
+  },
+  {
+    label: "Financial",
+    items: [{ label: "Finances", href: "/admin/finances", icon: Landmark, adminOnly: true }],
+  },
+  {
+    label: "Communications",
+    items: [
+      { label: "Email List", href: "/admin/email-list", icon: Mail },
+      { label: "Email Campaigns", icon: Send, soon: true },
+    ],
   },
 ];
 
 export default function AdminSidebar({ role }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [open, setOpen] = useState(false);
+
+  // Close the mobile drawer on navigation.
+  useEffect(() => setOpen(false), [pathname]);
 
   async function handleSignOut() {
     const supabase = createClient();
@@ -37,86 +78,142 @@ export default function AdminSidebar({ role }) {
     router.refresh();
   }
 
-  return (
-    <aside
-      className="fixed top-0 left-0 h-full w-[240px] flex flex-col z-40"
-      style={{ background: WARM_BLACK, borderRight: "1px solid rgba(196,163,90,0.12)" }}
-    >
-      {/* Back to Museum Website — always first */}
-      <Link
-        href="/"
-        className="flex items-center gap-2.5 no-underline px-5 py-3.5 transition-all duration-200 hover:opacity-80"
-        style={{ background: "rgba(250,247,244,0.06)", borderBottom: "1px solid rgba(196,163,90,0.1)" }}
-      >
-        <span className="font-body text-[13px]" style={{ color: "rgba(250,247,244,0.7)" }}>←</span>
-        <span className="font-body text-[12px] font-semibold" style={{ color: "rgba(250,247,244,0.7)", letterSpacing: "0.03em" }}>
-          Back to Museum Website
-        </span>
+  const itemStyle = (isActive) => ({
+    background: isActive ? "rgba(250,247,244,0.08)" : "transparent",
+    color: isActive ? GOLD_ACCENT : "rgba(250,247,244,0.62)",
+    borderLeft: `3px solid ${isActive ? GOLD_ACCENT : "transparent"}`,
+  });
+
+  const renderItem = (item) => {
+    const Icon = item.icon;
+    const isActive =
+      !item.external &&
+      !item.soon &&
+      !item.href.includes("#") &&
+      (item.href === "/admin/members" || item.href === "/admin/dashboard"
+        ? pathname === item.href
+        : pathname.startsWith(item.href));
+
+    if (item.soon) {
+      return (
+        <div
+          key={item.label}
+          className="flex items-center gap-3 px-3 py-3 rounded-md select-none"
+          style={{ color: "rgba(250,247,244,0.3)", cursor: "not-allowed", borderLeft: "3px solid transparent" }}
+          aria-disabled="true"
+        >
+          <Icon size={17} strokeWidth={1.8} />
+          <span className="font-body text-[15px] font-medium flex-1">{item.label}</span>
+          <span
+            className="font-body text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded"
+            style={{ letterSpacing: "0.06em", color: GOLD_ACCENT, background: "rgba(196,163,90,0.12)" }}
+          >
+            Soon
+          </span>
+        </div>
+      );
+    }
+
+    const inner = (
+      <>
+        <Icon size={17} strokeWidth={1.8} />
+        <span className="font-body text-[15px] font-medium flex-1">{item.label}</span>
+      </>
+    );
+    const cls =
+      "flex items-center gap-3 no-underline px-3 py-3 rounded-md transition-colors duration-150 hover:bg-[rgba(250,247,244,0.06)] focus-visible:outline focus-visible:outline-2";
+
+    return item.external ? (
+      <a key={item.label} href={item.href} target="_blank" rel="noreferrer" className={cls} style={itemStyle(false)}>
+        {inner}
+      </a>
+    ) : (
+      <Link key={item.label} href={item.href} className={cls} style={itemStyle(isActive)}>
+        {inner}
       </Link>
+    );
+  };
 
-      {/* Logo area */}
-      <div className="px-6 pt-5 pb-5" style={{ borderBottom: "1px solid rgba(196,163,90,0.1)" }}>
-        <div
-          className="font-display text-[15px] font-semibold uppercase tracking-wider"
-          style={{ color: GOLD_ACCENT }}
-        >
-          Museum Admin
-        </div>
-        <div
-          className="font-body text-[11px] mt-1"
-          style={{ color: "rgba(250,247,244,0.35)" }}
-        >
-          Tryon History Museum
-        </div>
-      </div>
+  return (
+    <>
+      {/* Mobile menu toggle */}
+      <button
+        onClick={() => setOpen(!open)}
+        className="fixed top-3 left-4 z-50 lg:hidden flex items-center justify-center w-10 h-10 rounded-md border-none cursor-pointer"
+        style={{ background: WARM_BLACK, color: IVORY }}
+        aria-label={open ? "Close admin menu" : "Open admin menu"}
+        aria-expanded={open}
+      >
+        {open ? <X size={19} /> : <Menu size={19} />}
+      </button>
 
-      {/* Navigation */}
-      <nav className="flex-1 py-4 px-3 space-y-5 overflow-y-auto">
-        {navSections.map((section) => (
-          <div key={section.label}>
-            <div
-              className="font-body text-[10px] uppercase font-semibold px-3 pb-2"
-              style={{ letterSpacing: "0.18em", color: "rgba(196,163,90,0.5)" }}
-            >
-              {section.label}
-            </div>
-            <div className="space-y-1">
-              {section.items.filter((item) => !item.adminOnly || role === "admin").map((item) => {
-                const isActive =
-                  item.href === "/admin/members"
-                    ? pathname === "/admin/members"
-                    : pathname.startsWith(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="flex items-center gap-3 no-underline px-3 py-2.5 rounded transition-all duration-200"
-                    style={{
-                      background: isActive ? "rgba(196,163,90,0.1)" : "transparent",
-                      color: isActive ? GOLD_ACCENT : "rgba(250,247,244,0.55)",
-                    }}
-                  >
-                    <span className="text-sm">{item.icon}</span>
-                    <span className="font-body text-[13px] font-medium">{item.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
+      {/* Mobile backdrop */}
+      {open && (
+        <div
+          className="fixed inset-0 z-40 lg:hidden"
+          style={{ background: "rgba(26,19,17,0.45)" }}
+          onClick={() => setOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={`fixed top-0 left-0 h-full w-[256px] flex flex-col z-40 transition-transform duration-200 ${
+          open ? "translate-x-0" : "-translate-x-full"
+        } lg:translate-x-0`}
+        style={{ background: WARM_BLACK, borderRight: "1px solid rgba(196,163,90,0.12)" }}
+      >
+        {/* Back to Museum Website — always first */}
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 no-underline px-5 py-4 transition-opacity hover:opacity-80"
+          style={{ background: "rgba(250,247,244,0.06)", borderBottom: "1px solid rgba(196,163,90,0.1)" }}
+        >
+          <ArrowLeft size={15} style={{ color: "rgba(250,247,244,0.7)" }} />
+          <span className="font-body text-[13px] font-semibold" style={{ color: "rgba(250,247,244,0.7)", letterSpacing: "0.03em" }}>
+            Back to Museum Website
+          </span>
+        </Link>
+
+        {/* Logo area */}
+        <div className="px-6 pt-5 pb-5" style={{ borderBottom: "1px solid rgba(196,163,90,0.1)" }}>
+          <div className="font-display text-[17px] font-semibold uppercase tracking-wider" style={{ color: GOLD_ACCENT }}>
+            Museum Admin
           </div>
-        ))}
-      </nav>
+          <div className="font-body text-[12px] mt-1" style={{ color: "rgba(250,247,244,0.4)" }}>
+            Tryon History Museum
+          </div>
+        </div>
 
-      {/* Bottom actions */}
-      <div className="px-3 pb-5 space-y-1" style={{ borderTop: "1px solid rgba(196,163,90,0.1)", paddingTop: "12px" }}>
-        <button
-          onClick={handleSignOut}
-          className="flex items-center gap-3 w-full text-left bg-transparent border-none cursor-pointer px-3 py-2.5 rounded transition-all duration-200"
-          style={{ color: "rgba(250,247,244,0.4)" }}
-        >
-          <span className="text-sm">🚪</span>
-          <span className="font-body text-[13px]">Sign Out</span>
-        </button>
-      </div>
-    </aside>
+        {/* Navigation — independently scrollable */}
+        <nav className="flex-1 py-4 px-3 space-y-6 overflow-y-auto">
+          {navSections.map((section) => (
+            <div key={section.label}>
+              <div
+                className="font-body text-[12px] uppercase font-semibold px-3 pb-2"
+                style={{ letterSpacing: "0.16em", color: GOLD_ACCENT }}
+              >
+                {section.label}
+              </div>
+              <div className="space-y-0.5">
+                {section.items.filter((item) => !item.adminOnly || role === "admin").map(renderItem)}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        {/* Bottom actions */}
+        <div className="px-3 pb-5 space-y-1" style={{ borderTop: "1px solid rgba(196,163,90,0.1)", paddingTop: "12px" }}>
+          <button
+            onClick={handleSignOut}
+            className="flex items-center gap-3 w-full text-left bg-transparent border-none cursor-pointer px-3 py-3 rounded-md transition-colors duration-150 hover:bg-[rgba(250,247,244,0.06)]"
+            style={{ color: "rgba(250,247,244,0.5)" }}
+          >
+            <LogOut size={17} strokeWidth={1.8} />
+            <span className="font-body text-[15px]">Sign Out</span>
+          </button>
+        </div>
+      </aside>
+    </>
   );
 }

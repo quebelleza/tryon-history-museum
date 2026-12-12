@@ -88,7 +88,7 @@ export async function fetchCalendarEvents(timeMinISO, timeMaxISO, subjectToken) 
     singleEvents: "true",
     orderBy: "startTime",
     maxResults: "200",
-    fields: "items(summary,description,status,start,end)",
+    fields: "items(summary,description,status,start,end,location,htmlLink)",
   });
   const res = await fetch(
     `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?${params}`,
@@ -97,6 +97,7 @@ export async function fetchCalendarEvents(timeMinISO, timeMaxISO, subjectToken) 
   if (!res.ok)
     throw new Error(`Google Calendar ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = await res.json();
+  const seen = new Set();
   const items = (data.items || [])
     .filter((e) => e.status !== "cancelled")
     .map((e) => ({
@@ -104,11 +105,26 @@ export async function fetchCalendarEvents(timeMinISO, timeMaxISO, subjectToken) 
       description: e.description || "",
       date: (e.start?.date || e.start?.dateTime || "").slice(0, 10),
       start: e.start?.dateTime || e.start?.date || null,
+      end: e.end?.dateTime || e.end?.date || null,
       allDay: Boolean(e.start?.date),
+      location: e.location || null,
+      htmlLink: e.htmlLink || null,
     }))
-    .filter((e) => e.date);
+    .filter((e) => {
+      if (!e.date) return false;
+      const key = `${e.summary}|${e.date}|${e.start || ""}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   cache.events = { at: Date.now(), min: timeMinISO, max: timeMaxISO, items };
   return items;
+}
+
+// Timestamp (ms) of the last successful calendar fetch, for the header's
+// "Calendar synced at …" indicator. Null when nothing has been loaded.
+export function getCalendarSyncedAt() {
+  return cache.events?.at || null;
 }
 
 // Diagnostics for the ?caldebug=1 view: which env vars reached the runtime.
@@ -130,18 +146,55 @@ const DOCENT_RE = /docent/i;
 const VACANT_RE = /needed|uncovered|open shift|tbd|vacancy/i;
 const PAREN_NAME_RE = /\(([^)]+)\)/;
 
-export function docentCoverage(eventsOnDate) {
-  const ev = (eventsOnDate || []).find(
-    (e) => DOCENT_RE.test(e.summary) || DOCENT_RE.test(e.description)
-  );
-  if (!ev) return { status: "unknown" };
-  if (VACANT_RE.test(ev.summary)) return { status: "needed" };
-  // Real-world title shapes: "Docent — Jane", "THM Docent Shift (Jane)".
-  const paren = PAREN_NAME_RE.exec(ev.summary);
-  const name = paren
-    ? paren[1].trim()
-    : ev.summary.replace(/^.*?docent(?:\s*shift)?[:\s–—-]*/i, "").trim();
-  return { status: "covered", name: name || "Assigned" };
+function docentName(summary) {
+  const paren = PAREN_NAME_RE.exec(summary);
+  return (paren ? paren[1] : summary.replace(/^.*?docent(?:\s*shift)?[:\s–—-]*/i, "")).trim() || "Assigned";
+}
+
+const CLOSED_RE = /clos(e|ed)/i;
+
+// Coverage for one operating shift. eventsOnDate: all calendar events on the
+// shift date; shiftStart/shiftEnd: ISO datetimes bounding public hours.
+// Bookings are docent-titled events that aren't vacancy markers; timed
+// bookings contribute their overlap with the window, all-day bookings count
+// as full coverage. Returns {status, names, fraction}.
+export function shiftCoverage(eventsOnDate, shiftStart, shiftEnd) {
+  const events = eventsOnDate || [];
+  const bookings = events.filter((e) => DOCENT_RE.test(e.summary) && !VACANT_RE.test(e.summary));
+  const closedOnly = events.some((e) => !isDocentEvent(e) && CLOSED_RE.test(e.summary));
+
+  const s0 = Date.parse(shiftStart);
+  const s1 = Date.parse(shiftEnd);
+  if (bookings.length === 0)
+    return { status: closedOnly ? "closed" : "uncovered", names: [], fraction: 0 };
+
+  const intervals = [];
+  const names = [];
+  for (const b of bookings) {
+    names.push(docentName(b.summary));
+    if (b.allDay || !b.start || !b.end) {
+      intervals.length = 0;
+      intervals.push([s0, s1]);
+      break;
+    }
+    const lo = Math.max(Date.parse(b.start), s0);
+    const hi = Math.min(Date.parse(b.end), s1);
+    if (hi > lo) intervals.push([lo, hi]);
+  }
+
+  intervals.sort((a, b) => a[0] - b[0]);
+  let covered = 0;
+  let cur = null;
+  for (const iv of intervals) {
+    if (!cur) { cur = iv; continue; }
+    if (iv[0] <= cur[1]) cur[1] = Math.max(cur[1], iv[1]);
+    else { covered += cur[1] - cur[0]; cur = iv; }
+  }
+  if (cur) covered += cur[1] - cur[0];
+
+  const fraction = (s1 - s0) > 0 ? covered / (s1 - s0) : 0;
+  const status = fraction >= 0.9 ? "covered" : fraction > 0 ? "partial" : "uncovered";
+  return { status, names, fraction };
 }
 
 // Docent rota entries are staffing, not programming — exclude them when

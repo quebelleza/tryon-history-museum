@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { fetchCalendarEvents, docentCoverage, isDocentEvent, calendarEnvStatus } from "@/lib/google-calendar";
+import { fetchCalendarEvents, shiftCoverage, isDocentEvent, getCalendarSyncedAt, calendarEnvStatus } from "@/lib/google-calendar";
 
 export const dynamic = "force-dynamic";
 
@@ -33,20 +33,33 @@ function periodRange(key, today) {
   return { key: "month", from: `${y}-${pad(m)}-01`, to: today, label: "This month to date" };
 }
 
-// Next two scheduled public openings: the museum is open Friday and Saturday,
-// 1–4 PM (see /visit). Returns ['YYYY-MM-DD','1–4 pm',weekday] pairs.
-function nextOpenings(today) {
+// The museum's approved public operating schedule — Friday & Saturday 1–4 PM
+// (see /visit), confirmed through the end of 2026. Update `through` (and days/
+// hours) when a new schedule is approved; this must not auto-extend.
+const OPERATING_SCHEDULE = {
+  days: [5, 6],
+  label: "1–4 pm",
+  startHour: 13,
+  endHour: 16,
+  through: "2026-12-31",
+};
+
+// Upcoming scheduled public openings (up to `count`), stopping at the
+// schedule's approved end date.
+function nextShifts(today, count = 6) {
   const [y, m, d] = today.split("-").map(Number);
   const base = new Date(Date.UTC(y, m - 1, d));
   const out = [];
-  for (let i = 0; out.length < 2 && i < 14; i++) {
+  for (let i = 0; out.length < count && i < 120; i++) {
     const day = new Date(base.getTime() + i * 86400000);
+    const date = `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`;
+    if (date > OPERATING_SCHEDULE.through) break;
     const dow = day.getUTCDay();
-    if (dow === 5 || dow === 6) {
+    if (OPERATING_SCHEDULE.days.includes(dow)) {
       out.push({
-        date: `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`,
+        date,
         weekday: dow === 5 ? "Fri" : "Sat",
-        hours: "1–4 pm",
+        hours: OPERATING_SCHEDULE.label,
       });
     }
   }
@@ -114,28 +127,56 @@ export async function GET(request) {
     calByDate.get(e.date).push(e);
   }
 
-  const openings = nextOpenings(today).map((o) => ({
+  const openings = nextShifts(today).map((o) => ({
     ...o,
-    coverage: calEvents ? docentCoverage(calByDate.get(o.date) || []) : null,
+    coverage: calEvents
+      ? shiftCoverage(
+          calByDate.get(o.date) || [],
+          `${o.date}T${pad(OPERATING_SCHEDULE.startHour)}:00:00${etOffset(o.date)}`,
+          `${o.date}T${pad(OPERATING_SCHEDULE.endHour)}:00:00${etOffset(o.date)}`
+        )
+      : { status: "unavailable", names: [], fraction: 0 },
   }));
+  const coveredCount = openings.filter((o) => o.coverage.status === "covered").length;
 
-  // Up next: the next calendar event wins when calendar data is available;
-  // the manual entry remains as fallback and override display.
-  const nextCal = (calEvents || []).find((e) => e.date >= today && !isDocentEvent(e));
-  const upNext = nextCal
-    ? {
-        title: nextCal.summary,
-        detail: "From the museum calendar",
-        entry_date: nextCal.date,
-        entry_time: nextCal.allDay
-          ? "All day"
-          : new Date(nextCal.start).toLocaleTimeString("en-US", { timeZone: ET, hour: "numeric", minute: "2-digit" }).toLowerCase(),
-        url: entries.up_next?.url || null,
-        source: "calendar",
-      }
-    : entries.up_next
-      ? { ...entries.up_next, source: "manual" }
-      : null;
+  // Up next: the museum calendar is authoritative — next three non-docent
+  // events. Docent rota entries have their own card. When the calendar can't
+  // be reached, status "error" so the card can say so explicitly.
+  const fmtTime = (iso) =>
+    new Date(iso).toLocaleTimeString("en-US", { timeZone: ET, hour: "numeric", minute: "2-digit" }).toLowerCase();
+  const upNext = calEvents === null
+    ? { status: "error", events: [] }
+    : {
+        status: "ok",
+        events: calEvents
+          .filter((e) => e.date >= today && !isDocentEvent(e))
+          .slice(0, 3)
+          .map((e) => ({
+            title: e.summary,
+            date: e.date,
+            time: e.allDay ? "All day" : e.end ? `${fmtTime(e.start)}–${fmtTime(e.end)}` : fmtTime(e.start),
+            location: e.location || null,
+            url: e.htmlLink || null,
+          })),
+      };
+
+  // Docent coverage alerts: uncovered/partial shifts within the next 7 days.
+  const weekOut = new Date(Date.UTC(...today.split("-").map(Number).map((v, i) => (i === 1 ? v - 1 : v))) + 7 * 86400000)
+    .toISOString().slice(0, 10);
+  const uncoveredSoon = calEvents
+    ? openings.filter((o) => o.date <= weekOut && o.coverage.status === "uncovered")
+    : [];
+  const partialSoon = calEvents
+    ? openings.filter((o) => o.date <= weekOut && o.coverage.status === "partial")
+    : [];
+  needsAttention.unshift(
+    ...(uncoveredSoon.length
+      ? [{ key: "docent_uncovered", label: "uncovered docent shifts in the next 7 days", count: uncoveredSoon.length, due: uncoveredSoon[0].date, href: "/admin/dashboard#docent-coverage", link: "Review shifts" }]
+      : []),
+    ...(partialSoon.length
+      ? [{ key: "docent_partial", label: "partially covered docent shifts in the next 7 days", count: partialSoon.length, due: partialSoon[0].date, href: "/admin/dashboard#docent-coverage", link: "Review shifts" }]
+      : [])
+  );
 
   // Financial snapshot — admin only, matching the Finances page gate.
   let finance = null;
@@ -185,6 +226,36 @@ export async function GET(request) {
     };
   }
 
+  // Recent activity: newest member records, volunteer signups, and (admins
+  // only) online payments — merged chronologically, top 5.
+  const [recentMembers, recentPayments, recentVolunteers] = await Promise.all([
+    supabase.from("members").select("first_name, last_name, created_at").order("created_at", { ascending: false }).limit(5),
+    isAdmin
+      ? supabase.from("membership_payments").select("donor_name, amount, payment_type, created_at").eq("source", "website").eq("status", "completed").order("created_at", { ascending: false }).limit(5)
+      : Promise.resolve({ data: [] }),
+    supabase.from("volunteers").select("full_name, created_at").order("created_at", { ascending: false }).limit(5),
+  ]);
+  const activity = [
+    ...(recentMembers.data || []).map((m) => ({
+      kind: "member",
+      text: `New member record — ${`${m.first_name || ""} ${m.last_name || ""}`.trim()}`,
+      at: m.created_at,
+    })),
+    ...(recentPayments.data || []).map((p) => ({
+      kind: "payment",
+      text: `${p.payment_type === "donation" ? "Online donation" : "Online membership payment"} — $${Number(p.amount || 0).toLocaleString("en-US")}${p.donor_name ? ` from ${p.donor_name}` : ""}`,
+      at: p.created_at,
+    })),
+    ...(recentVolunteers.data || []).map((v) => ({
+      kind: "volunteer",
+      text: `Volunteer signup — ${v.full_name}`,
+      at: v.created_at,
+    })),
+  ]
+    .filter((a) => a.at)
+    .sort((a, b) => (a.at < b.at ? 1 : -1))
+    .slice(0, 5);
+
   return NextResponse.json(
     {
       today,
@@ -192,10 +263,16 @@ export async function GET(request) {
       needsAttention,
       docent: {
         openings,
+        covered: coveredCount,
+        total: openings.length,
         coverageKnown: Boolean(calEvents),
+        scheduleThrough: OPERATING_SCHEDULE.through,
         calendarHref: "https://calendar.google.com/calendar/u/0?cid=aW5mb0B0cnlvbmhpc3RvcnltdXNldW0ub3Jn",
       },
-      entries: { up_next: upNext, community_impact: entries.community_impact || null },
+      upNext,
+      activity,
+      calendarSyncedAt: getCalendarSyncedAt() ? new Date(getCalendarSyncedAt()).toISOString() : null,
+      entries: { community_impact: entries.community_impact || null },
       finance,
       isAdmin,
       ...(searchParams.get("caldebug") ? { calDebug: { calError, env: calendarEnvStatus(request.headers.get("x-vercel-oidc-token")) } } : {}),

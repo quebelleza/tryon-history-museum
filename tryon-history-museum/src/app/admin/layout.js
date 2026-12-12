@@ -11,7 +11,7 @@ export default async function AdminLayout({ children }) {
   return (
     <div className="flex min-h-screen" style={{ background: "#F5F0EB" }}>
       <AdminSidebar role={role} />
-      <div className="flex-1 ml-[240px]">
+      <div className="flex-1 ml-0 lg:ml-[256px]">
         {/* Top header bar */}
         <div
           className="flex items-center justify-between px-8 py-3"
@@ -19,7 +19,7 @@ export default async function AdminLayout({ children }) {
         >
           <Link
             href="/"
-            className="font-body text-[12px] font-semibold no-underline transition-all hover:opacity-70"
+            className="font-body text-[12px] font-semibold no-underline transition-all hover:opacity-70 ml-12 lg:ml-0"
             style={{ color: "#1B2A4A", letterSpacing: "0.03em" }}
           >
             ← Back to Museum Website
