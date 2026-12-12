@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { fetchCalendarEvents, docentCoverage, calendarEnvStatus } from "@/lib/google-calendar";
+import { fetchCalendarEvents, docentCoverage, isDocentEvent, calendarEnvStatus } from "@/lib/google-calendar";
 
 export const dynamic = "force-dynamic";
 
@@ -121,7 +121,7 @@ export async function GET(request) {
 
   // Up next: the next calendar event wins when calendar data is available;
   // the manual entry remains as fallback and override display.
-  const nextCal = (calEvents || []).find((e) => e.date >= today);
+  const nextCal = (calEvents || []).find((e) => e.date >= today && !isDocentEvent(e));
   const upNext = nextCal
     ? {
         title: nextCal.summary,

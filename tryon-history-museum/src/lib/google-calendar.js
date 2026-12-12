@@ -128,6 +128,7 @@ export function calendarEnvStatus(oidcHeader) {
 // is treated as an assignment and the remainder of the title is the name.
 const DOCENT_RE = /docent/i;
 const VACANT_RE = /needed|uncovered|open shift|tbd|vacancy/i;
+const PAREN_NAME_RE = /\(([^)]+)\)/;
 
 export function docentCoverage(eventsOnDate) {
   const ev = (eventsOnDate || []).find(
@@ -135,6 +136,16 @@ export function docentCoverage(eventsOnDate) {
   );
   if (!ev) return { status: "unknown" };
   if (VACANT_RE.test(ev.summary)) return { status: "needed" };
-  const name = ev.summary.replace(/^docent[:\s–—-]*/i, "").trim();
+  // Real-world title shapes: "Docent — Jane", "THM Docent Shift (Jane)".
+  const paren = PAREN_NAME_RE.exec(ev.summary);
+  const name = paren
+    ? paren[1].trim()
+    : ev.summary.replace(/^.*?docent(?:\s*shift)?[:\s–—-]*/i, "").trim();
   return { status: "covered", name: name || "Assigned" };
+}
+
+// Docent rota entries are staffing, not programming — exclude them when
+// choosing the next event to feature in the Up next panel.
+export function isDocentEvent(e) {
+  return DOCENT_RE.test(e.summary || "") || DOCENT_RE.test(e.description || "");
 }
