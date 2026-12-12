@@ -100,7 +100,11 @@ export async function GET(request) {
   try {
     const far = new Date(Date.UTC(...today.split("-").map(Number).map((v, i) => (i === 1 ? v - 1 : v))));
     const timeMax = new Date(far.getTime() + 45 * 86400000).toISOString();
-    calEvents = await fetchCalendarEvents(`${today}T00:00:00${etOffset(today)}`, timeMax);
+    calEvents = await fetchCalendarEvents(
+      `${today}T00:00:00${etOffset(today)}`,
+      timeMax,
+      request.headers.get("x-vercel-oidc-token")
+    );
   } catch (err) {
     calError = err?.message || "unknown";
   }
@@ -194,7 +198,7 @@ export async function GET(request) {
       entries: { up_next: upNext, community_impact: entries.community_impact || null },
       finance,
       isAdmin,
-      ...(searchParams.get("caldebug") ? { calDebug: { calError, env: calendarEnvStatus() } } : {}),
+      ...(searchParams.get("caldebug") ? { calDebug: { calError, env: calendarEnvStatus(request.headers.get("x-vercel-oidc-token")) } } : {}),
     },
     { headers: { "Cache-Control": "no-store" } }
   );

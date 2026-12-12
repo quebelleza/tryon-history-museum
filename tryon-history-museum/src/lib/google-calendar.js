@@ -17,8 +17,8 @@ const CACHE_MS = 15 * 60 * 1000;
 
 const cache = { token: null, tokenExp: 0, events: null };
 
-function wifConfig() {
-  const subjectToken = process.env.VERCEL_OIDC_TOKEN;
+function wifConfig(subjectToken) {
+  if (!subjectToken) subjectToken = process.env.VERCEL_OIDC_TOKEN;
   const { GCP_PROJECT_NUMBER, GCP_SERVICE_ACCOUNT_EMAIL, GCP_WORKLOAD_IDENTITY_POOL_ID, GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID } = process.env;
   if (!subjectToken || !GCP_PROJECT_NUMBER || !GCP_SERVICE_ACCOUNT_EMAIL || !GCP_WORKLOAD_IDENTITY_POOL_ID || !GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID)
     return null;
@@ -66,8 +66,8 @@ async function accessToken(cfg) {
 // Returns [{summary, description, date:'YYYY-MM-DD', start, allDay}] for
 // events starting within [timeMinISO, timeMaxISO], or null when unconfigured.
 // singleEvents expands recurring instances; cancelled instances are dropped.
-export async function fetchCalendarEvents(timeMinISO, timeMaxISO) {
-  const cfg = wifConfig();
+export async function fetchCalendarEvents(timeMinISO, timeMaxISO, subjectToken) {
+  const cfg = wifConfig(subjectToken);
   if (!cfg) return null;
   if (
     cache.events &&
@@ -107,9 +107,9 @@ export async function fetchCalendarEvents(timeMinISO, timeMaxISO) {
 }
 
 // Diagnostics for the ?caldebug=1 view: which env vars reached the runtime.
-export function calendarEnvStatus() {
+export function calendarEnvStatus(oidcHeader) {
   const keys = ["VERCEL_OIDC_TOKEN", "GCP_PROJECT_NUMBER", "GCP_SERVICE_ACCOUNT_EMAIL", "GCP_WORKLOAD_IDENTITY_POOL_ID", "GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID", "GOOGLE_CALENDAR_ID"];
-  const out = {};
+  const out = { "x-vercel-oidc-token header": oidcHeader ? "present" : null };
   for (const k of keys) {
     const v = process.env[k];
     out[k] = v ? `${v.slice(0, 12)}…` : null;
