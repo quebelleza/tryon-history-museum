@@ -106,6 +106,17 @@ export async function fetchCalendarEvents(timeMinISO, timeMaxISO) {
   return items;
 }
 
+// Diagnostics for the ?caldebug=1 view: which env vars reached the runtime.
+export function calendarEnvStatus() {
+  const keys = ["VERCEL_OIDC_TOKEN", "GCP_PROJECT_NUMBER", "GCP_SERVICE_ACCOUNT_EMAIL", "GCP_WORKLOAD_IDENTITY_POOL_ID", "GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID", "GOOGLE_CALENDAR_ID"];
+  const out = {};
+  for (const k of keys) {
+    const v = process.env[k];
+    out[k] = v ? `${v.slice(0, 12)}…` : null;
+  }
+  return out;
+}
+
 // Docent-shift classification from event titles. Convention: an event whose
 // summary mentions "docent" marks that date's shift; titles containing
 // "needed"/"open"/"uncovered"/"tbd"/"vacancy" mean uncovered; anything else

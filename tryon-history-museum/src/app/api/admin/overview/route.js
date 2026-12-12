@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { fetchCalendarEvents, docentCoverage } from "@/lib/google-calendar";
+import { fetchCalendarEvents, docentCoverage, calendarEnvStatus } from "@/lib/google-calendar";
 
 export const dynamic = "force-dynamic";
 
@@ -96,12 +96,13 @@ export async function GET(request) {
   // Google Calendar (service account). Null when not configured or on failure —
   // panels fall back to computed openings and the manual entry.
   let calEvents = null;
+  let calError = null;
   try {
     const far = new Date(Date.UTC(...today.split("-").map(Number).map((v, i) => (i === 1 ? v - 1 : v))));
     const timeMax = new Date(far.getTime() + 45 * 86400000).toISOString();
     calEvents = await fetchCalendarEvents(`${today}T00:00:00${etOffset(today)}`, timeMax);
-  } catch {
-    calEvents = null;
+  } catch (err) {
+    calError = err?.message || "unknown";
   }
   const calByDate = new Map();
   for (const e of calEvents || []) {
@@ -193,6 +194,7 @@ export async function GET(request) {
       entries: { up_next: upNext, community_impact: entries.community_impact || null },
       finance,
       isAdmin,
+      ...(searchParams.get("caldebug") ? { calDebug: { calError, env: calendarEnvStatus() } } : {}),
     },
     { headers: { "Cache-Control": "no-store" } }
   );
