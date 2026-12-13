@@ -1,3 +1,4 @@
+export const expenseGroups=["Operations","Professional fees","Exhibits","Events","Utilities","Other expenses"];
 // All amounts are integer USD cents. The first row is January.
 export const fields = ["income","expenses","dues","giving","grants","town","shop","refund","operating","exhibits","foundation","escrow","bank","ytdNet"];
 export function checkReport(input, prior) {
@@ -14,7 +15,15 @@ export function checkReport(input, prior) {
     if (income !== dues+giving+grants+town+shop+refund || bank !== operating+exhibits+foundation || net !== ytdNet)
       throw Error("Totals differ");
     if (prior?.months[i] && fields.some(k => row[k] !== prior.months[i][k])) throw Error("Revision");
-    return Object.fromEntries(fields.map(k => [k,row[k]]));
+    const cleanRow=Object.fromEntries(fields.map(k => [k,row[k]]));
+    if(row.spending){
+      const amounts=expenseGroups.map(k=>row.spending[k]);
+      if(!amounts.every(Number.isSafeInteger)||amounts.reduce((a,b)=>a+b,0)!==expenses)throw Error("Expense breakdown");
+      cleanRow.spending=Object.fromEntries(expenseGroups.map(k=>[k,row.spending[k]]));
+      if(prior?.months[i]?.spending && expenseGroups.some(k=>prior.months[i].spending[k]!==row.spending[k]))throw Error("Revision");
+    }
+    return cleanRow;
   });
   return { year, months: clean };
 }
+

@@ -41,3 +41,19 @@ test("website only rows and cross-month matches",async()=>{
   assert.match(result.rows[0].status,/Matched/);
   assert.match(result.rows[1].status,/No charge/);
 });
+
+
+import {extract} from "../src/lib/cpaReport.mjs";
+test("reject missing or unreadable packets",()=>{
+  assert.throws(()=>extract([]));
+  assert.throws(()=>extract(Array(3).fill(Buffer.from("%PDF-1.4"))));
+});
+test("expense categories must add up and preserve published months",()=>{
+  const spending={Operations:10,Exhibits:0,Events:0,"Professional fees":0,Utilities:10,"Other expenses":0};
+  const packet={year:2030,months:[{...january,spending}]};
+  const prior=checkReport(packet);
+  spending.Utilities=9;
+  assert.throws(()=>checkReport(packet));
+  spending.Events=1;
+  assert.throws(()=>checkReport(packet,prior));
+});
