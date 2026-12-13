@@ -59,7 +59,7 @@ const defaultForm = {
   notes: "",
 };
 
-export default function AdminNewMemberSection() {
+export default function AdminNewMemberSection({live}) {
   const router = useRouter();
   const [form, setForm] = useState(defaultForm);
   const [paymentType, setPaymentType] = useState("new_member");
@@ -118,7 +118,7 @@ export default function AdminNewMemberSection() {
 
   const hasPayment = (parseFloat(paymentAmount) || 0) > 0;
   const isDonation = computed?.isDonation || paymentType === "donation";
-  const canSendWelcome = paymentType === "new_member" && (parseFloat(paymentAmount) || 0) >= 50 && Boolean(form.email.trim());
+  const canSendWelcome = live && paymentType === "new_member" && (parseFloat(paymentAmount) || 0) >= 50 && Boolean(form.email.trim());
 
   const summaryColor = computed
     ? computed.isDonation ? GOLD_ACCENT
@@ -162,8 +162,7 @@ export default function AdminNewMemberSection() {
         }}
       >
         <p className="font-body text-[13px] m-0" style={{ color: "rgba(26,19,17,0.6)" }}>
-          Adding a member here creates their database record. They will receive login
-          access when they register online or when you send them an invitation. (Phase 5)
+          Save the member record first. You can invite them later from Website login on their record.
         </p>
       </div>
 
@@ -456,7 +455,7 @@ export default function AdminNewMemberSection() {
                 Send welcome email and membership receipt
               </span>
               <span className="block font-body text-[12px] leading-relaxed mt-1" style={{ color: "rgba(26,19,17,0.55)" }}>
-                Also creates their online account and includes a secure set-password link. Requires an email address and a new-member payment.
+                {live?"Includes a login setup link. Requires an email address and a new-member payment.":"Welcome emails and login invitations are available only on the live site."}
               </span>
             </span>
           </label>
@@ -504,3 +503,4 @@ export default function AdminNewMemberSection() {
     </div>
   );
 }
+

@@ -1,4 +1,5 @@
-import { memberRows } from "@/lib/people";
+import {memberView} from "@/lib/peopleRules.mjs";
+import { people, memberRows } from "@/lib/people";
 import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -10,8 +11,15 @@ export async function GET(request, { params }) {
   const supabase = createAdminClient();
   const { id } = await params;
 
-  const member = (await memberRows(supabase,isAdmin)).find(m=>String(m.id)===id);
-  if (!member) return NextResponse.json({error:"Member not found."},{status:404});
+  const row = (await people(supabase,isAdmin)).find(r=>r.member && String(r.member.id)===id);
+  if (!row) return NextResponse.json({error:"Member not found."},{status:404});
+  const member=memberView(row,isAdmin);
+  const meta=row.user?.app_metadata || {};
+  const account=isAdmin ? {
+    id:row.user?.id || null, login:row.user?.email || "", setup:row.setup || null,
+    missing:Boolean(row.member.auth_user_id && !row.user),role:meta.role || "member",
+    finance:meta.thm_finance===true,live:process.env.VERCEL_ENV==="production",email:row.member.email
+  } : null;
 
   // Board members cannot view payment records
   let payments = [];
@@ -32,7 +40,7 @@ export async function GET(request, { params }) {
     .order("assigned_date", { ascending: false });
 
   return NextResponse.json({
-    member,
+    member,account,
     payments,
     assignments: assignments || [],
     role,

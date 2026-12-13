@@ -1,5 +1,6 @@
 "use client";
 
+import AccountLogin from "./AccountLogin";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -93,6 +94,7 @@ export default function AdminMemberDetailSection({ memberId }) {
   const [deletePaymentSaving, setDeletePaymentSaving] = useState(false);
   const [deletePaymentMsg, setDeletePaymentMsg] = useState(null);
 
+  const [account,setAccount]=useState(null);
   const isAdmin = role === "admin";
   const isBoardMember = role === "board_member";
 
@@ -105,6 +107,7 @@ export default function AdminMemberDetailSection({ memberId }) {
       }
       const data = await res.json();
       setMember(data.member);
+      setAccount(data.account);
       setPayments(data.payments || []);
       setAssignments(data.assignments || []);
       setRole(data.role || null);
@@ -148,6 +151,10 @@ export default function AdminMemberDetailSection({ memberId }) {
     if (res.ok) {
       const data = await res.json();
       setMember((prev) => ({ ...prev, ...data.member }));
+      if(account && data.member.email!==account.email){
+        const refreshed=await fetch("/api/admin/members/"+memberId,{cache:"no-store"});
+        setAccount(refreshed.ok?(await refreshed.json()).account:null);
+      }
       setSaved(true);
     }
     setSaving(false);
@@ -295,6 +302,9 @@ export default function AdminMemberDetailSection({ memberId }) {
         </div>
       </div>
 
+      {isAdmin && account && <AccountLogin key={account.email} account={account} id={member.id}
+        name={[member.first_name,member.last_name].filter(Boolean).join(" ")} live={account.live}
+        blocked={(member.email||"")!==(account.email||"")?"Save the new email address before managing this login.":null}/>}
       <a className="inline-block mb-5 underline" href={"/admin/people?id="+member.id}>View service and permissions →</a>
       {/* Member fields — editable for admin, read-only for board_member */}
       <div className="p-6 md:p-8 mb-6" style={{ background: "#FFFDF9", border: "1px solid rgba(123,45,38,0.08)" }}>

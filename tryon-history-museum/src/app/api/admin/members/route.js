@@ -98,6 +98,7 @@ export async function POST(request) {
   const pType = payment_type || "new_member";
 
   if (send_welcome_email === true) {
+    if(process.env.VERCEL_ENV!=="production")return NextResponse.json({error:"Welcome emails are available only on the live site."},{status:403});
     if (typeof memberFields.email !== "string" || !memberFields.email.trim()) {
       return NextResponse.json({ error: "An email address is required to send the welcome email and receipt." }, { status: 400 });
     }

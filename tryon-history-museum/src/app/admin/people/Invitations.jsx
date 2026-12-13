@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {useRef,useState} from "react";
 import {useRouter} from "next/navigation";
 import {audiences,inAudience} from "@/lib/invitations.mjs";
@@ -36,8 +37,9 @@ export default function Invitations({rows,live}){
       }
     }finally{busy(false);router.refresh();}
   }
-  return <details className="my-6 bg-[#fffdf9] border-l-4 border-[#ba9f58] p-5">
-    <summary className="cursor-pointer font-semibold text-[#73342b]">Review login invitations</summary>
+  return <main className="max-w-3xl mx-auto my-6 bg-[#fffdf9] border-t-4 border-[#ba9f58] p-6 md:p-10 font-body">
+    {!sending && <Link className="underline text-[#73342b]" href="/admin/people">← People &amp; permissions</Link>}
+    <h1 className="font-display text-4xl mt-5">Invite a group</h1>
     <div className="space-y-4 mt-4">
       <p>Each person gets a private link to verify their email and choose a password. Board and financial permissions stay unchanged.</p>
       <label className="block">Invitation group
@@ -66,5 +68,5 @@ export default function Invitations({rows,live}){
       <p role="status">{sending?"Sending one at a time. Keep this page open. ":""}{completed.length>0 && completed.filter(r=>r.status==="Sent").length+" sent this session."}</p>
       {completed.length>0 && <ul className="max-h-48 overflow-y-auto">{completed.map(r=><li key={r.email}>{r.name} · {r.email} · {r.status}</li>)}</ul>}
     </div>
-  </details>;
+  </main>;
 }

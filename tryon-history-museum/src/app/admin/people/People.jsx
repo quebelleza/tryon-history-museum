@@ -1,5 +1,5 @@
 "use client";
-import Invitations from "./Invitations";
+import AccountLogin,{accessLabel as access} from "@/components/AccountLogin";
 import Link from "next/link";
 import {useState} from "react";
 import {useRouter} from "next/navigation";
@@ -10,9 +10,7 @@ const field="bg-white border border-[#d8cec1] p-3 max-w-full";
 const link="text-[#73342b] font-semibold underline underline-offset-4";
 const active=p=>["active","expiring_soon"].includes(p.status);
 const volunteer=p=>p.board || p.volunteers.some(v=>v.status==="active");
-const access=a=>!a?"":a.missing?"Check login":!a.id?(a.setup?.action==="resend"?"Awaiting sign-in":"No linked login"):a.role==="admin"?"Administrator":a.role==="board_member"?(a.finance?"Board + finance":"Board dashboard"):"No dashboard";
-
-function Editor({p,close}) {
+function Editor({p,close,live}) {
   const a=p.account;
   const router=useRouter();
   const setup=a?.setup;
@@ -48,51 +46,33 @@ function Editor({p,close}) {
       }}>Mark {v.status==="active"?"inactive":"active"}</button>}
     </div>)}
     {!p.id && <p>No linked member record. Check for an existing member before adding anyone. Service is shown here until the records are linked.</p>}
+    {a && <AccountLogin id={p.id} account={a} live={live} name={p.name}
+      blocked={busy || board!==p.board || role!==a.role || next.finance!==a.finance?"Save or undo permission changes before managing the login.":null}
+      onDone={msg=>{router.refresh();close(msg);}}/>}
     {a && !a.missing && <fieldset className="space-y-4" disabled={busy}>
       <legend className="font-display text-2xl">Board service &amp; dashboard access</legend>
-      {a.id && <p>Login · {a.login}</p>}
-      {setup && <div className="bg-white border-l-4 border-[#ba9f58] p-4 space-y-3">
-        <strong>Login setup</strong>
-        {setup.error ? <p>{setup.error}</p> : setup.action==="link" ? <>
-          <p>We found a verified login for {setup.email}. Confirm this is the right person. Current access · {access(setup)}</p>
-          <button type="button" className={action} disabled={board!==p.board} onClick={()=>save("/api/admin/member-login","POST",
-            {id:p.id,action:"link",email:setup.email,target:setup.id,role:setup.role},
-            "Link "+setup.email+" to "+p.name+"? Existing access stays the same · "+access(setup)+".")}>Link existing login</button>
-        </> : <>
-          <p>{setup.action==="resend"?"Waiting for the first sign-in. Refresh after setup.":"No login found for this address."} An invitation lets {p.name} set a password. Financial access requires a separate approval.</p>
-          <button type="button" className={action} disabled={board!==p.board} onClick={()=>save("/api/admin/member-login","POST",
-            {id:p.id,action:setup.action,email:setup.email,target:setup.id || null,role:null},
-            "Send a real setup email to "+setup.email+" for "+p.name+"? This does not grant dashboard access."+(location.hostname.endsWith(".vercel.app")?" This invitation opens the preview site and may require Vercel access.":""))}>
-            {setup.action==="invite"?"Send":"Resend"} login invitation to {setup.email}</button>
-        </>}
-        {board!==p.board && <p>Save or undo the board change before continuing with login setup.</p>}
-      </div>}
       <label className="flex gap-2 items-center"><input type="checkbox" checked={board} onChange={e=>{
         setBoard(e.target.checked);
         if(!e.target.checked && role==="board_member")setLevel("member");
       }}/> Current board member · includes active volunteer and membership status</label>
-      {a.id && !waiting && <label className="block">Dashboard access
-        <select className={field+" block mt-2"} value={role} disabled={a.self} onChange={e=>setLevel(e.target.value)}>
-          <option value="member">No dashboard access</option>
-          {board && <option value="board_member">Board dashboard and financial overview</option>}
-          <option value="admin">Administrator · full control</option>
-        </select>
-      </label>}
-      <div className="bg-white p-4 space-y-2">
-        <label className="flex gap-2 items-center font-semibold">
-          <input type="checkbox" checked={role==="admin" || level==="finance"}
-            disabled={a.self || !a.id || waiting || !board || role==="admin" || (setup && level!=="finance")}
-            onChange={e=>setLevel(e.target.checked?"finance":"board_member")}/> Financial access
+      {a.id && !waiting ? <div>
+        <label className="block">Dashboard access
+          <select className={field+" block mt-2"} value={level} disabled={a.self} onChange={e=>setLevel(e.target.value)}>
+            <option value="member">No dashboard access</option>
+            {board && <option value="board_member">Board dashboard and financial overview</option>}
+            {board && <option value="finance">Board dashboard and financial tools</option>}
+            <option value="admin">Administrator · full control</option>
+          </select>
         </label>
-        <p>{role==="admin"?"Included with full administrator access.":!a.id || waiting?"Link a verified login first.":!board?"Select Current board member to enable financial access.":role==="member"?"Checking this also grants board dashboard access.":"Includes transactions, Stripe review, the treasurer’s workspace and publishing CPA reports."}</p>
-      </div>
+        <p className="mt-2">{role==="admin"?"Full access includes managing people and permissions.":!board?"Select Current board member to see board and financial access options.":level==="finance"?"Includes transactions, Stripe review, the treasurer’s workspace and publishing CPA reports.":level==="board_member"?"Includes the board financial summary. Detailed financial tools stay locked.":"This person can sign in to their own member account."}</p>
+      </div> : <p>Link a verified login to assign dashboard access.</p>}
       {a.self && <p>Another administrator must change your access.</p>}
       {role==="admin" && <p>Administrators keep full access even when board service ends.</p>}
 
       <button className={action} disabled={board===p.board && role===a.role && next.finance===a.finance}
-        onClick={()=>save("/api/admin/promote","POST",next,"Save for "+p.name+" ("+(a.login||p.email)+")?\nBoard service · "+(board?"Yes":"No")+"\nAccess · "+access({...a,...next,id:a.id})+"\nThis changes the shared record immediately.")}>Review changes</button>
+        onClick={()=>save("/api/admin/promote","POST",next,"Save for "+p.name+" ("+(a.login||p.email)+")?\nBoard service · "+(board?"Yes":"No")+"\nAccess · "+(role==="member"?"No dashboard access":access({...a,...next,id:a.id,setup:null}))+"\nThis changes the shared record immediately.")}>Review changes</button>
     </fieldset>}
-    {a?.missing && <p>Unable to verify this login. Access changes are disabled.</p>}
+
     {error && <p role="alert">{error}</p>}
     <button className={link} onClick={()=>close("")}>Close</button>
   </div>;
@@ -110,12 +90,12 @@ export default function People({rows,admin,initial,live}){
     "Unlinked volunteers":p=>!p.id,...(admin?{"Login setup":p=>!!p.account?.setup || p.account?.missing,"Administrators":p=>p.account?.role==="admin","Financial access":p=>p.account?.finance||p.account?.role==="admin"}:{})};
   const matches=rows.filter(p=>filters[filter](p) && [p.name,p.email,donors[p.donor],p.account?.login].join(" ").toLowerCase().includes(search.toLowerCase().trim()));
   const key=p=>p.id || "v-"+p.volunteers[0].id;
-  if(selected)matches.sort((a,b)=>Number(key(b)===selected)-Number(key(a)===selected));
+  if(initial)matches.sort((a,b)=>Number(key(b)===initial)-Number(key(a)===initial));
   return <main className="p-5 md:p-10 font-body text-[#281d18] max-w-7xl mx-auto">
     <p className="uppercase tracking-widest text-xs text-[#73342b]">Museum administration</p>
     <h1 className="font-display text-4xl my-4">People &amp; permissions</h1>
     <p className="mb-6">Board members and active volunteers have active membership throughout their service. Giving and dashboard access are tracked separately.</p>
-    {admin && <Invitations rows={rows} live={live}/>}
+
     <div className="grid grid-cols-2 md:grid-cols-4 bg-[#fffdf9] border-t-4 border-[#ba9f58]">
       {["Active members","Board","Active volunteers","Donor circles"].map(f=><button key={f} aria-pressed={filter===f}
         className={"text-left border-r p-5 "+(filter===f?"bg-[#73342b] text-white":"")} onClick={()=>{setFilter(f);setSearch("");select("");show(30);}}>
@@ -127,6 +107,12 @@ export default function People({rows,admin,initial,live}){
         {Object.keys(filters).map(f=><option key={f}>{f}</option>)}
       </select>
       {admin && <Link className={action} href="/admin/members/new">+ Add member</Link>}
+      {admin && <details className="relative">
+        <summary className="cursor-pointer py-3 px-2 text-[#73342b] font-semibold">More actions</summary>
+        <div className="absolute right-0 z-10 w-56 bg-white border shadow p-4">
+          <Link className={link} href="/admin/people?task=invitations">Invite a group</Link>
+        </div>
+      </details>}
     </div>
     <p role="status" className="mb-3">{message} {matches.length} results</p>
     {matches.slice(0,limit).map(p=><section key={key(p)} className="bg-[#fffdf9] border-b border-[#e3dbce]">
@@ -137,7 +123,7 @@ export default function People({rows,admin,initial,live}){
         <span className="flex gap-1 flex-wrap">{[p.board&&"Board",volunteer(p)?"Active volunteer":p.volunteers.length?"Volunteer · "+p.volunteers[0].status:null,p.volunteers.some(v=>v.docent)&&"Docent",donors[p.donor]].filter(Boolean).map(x=><span key={x} className="text-xs bg-[#efe8d8] px-2 py-1">{x}</span>)}</span>
         <span className="text-[#73342b] text-right">{p.account?access(p.account):"Details"} {selected===key(p)?"−":"+"}</span>
       </button>
-      {selected===key(p) && <Editor p={p} close={msg=>{select("");notify(msg);}}/>}
+      {selected===key(p) && <Editor live={live} p={p} close={msg=>{select("");notify(msg);}}/>}
     </section>)}
     {matches.length>limit && <button className={action+" mt-4"} onClick={()=>show(limit+30)}>Show more</button>}
   </main>;

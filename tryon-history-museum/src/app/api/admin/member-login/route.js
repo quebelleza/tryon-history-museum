@@ -11,6 +11,8 @@ export async function POST(request) {
   if(!viewer.isAdmin || request.headers.get("x-thm-access")!=="1") return fail("Administrator access required.",403);
   const body=await request.json().catch(()=>null);
   if(!body?.id) return fail("Choose a member.",400);
+  if(process.env.VERCEL_ENV!=="production" && body.action!=="link")
+    return fail("Invitations are available only on the live site.",403);
   const db=createAdminClient();
   const row=(await people(db,true)).find(r=>r.member?.id===body.id);
   const opt=row?.setup;
@@ -28,8 +30,8 @@ export async function POST(request) {
     if(error || !data)return fail("Could not link this login. Refresh and review the record.");
     return NextResponse.json({message:"Login linked. Open the record again to review access."});
   }
-  const host=process.env.VERCEL_ENV==="production" ? "www.tryonhistorymuseum.org" : process.env.VERCEL_BRANCH_URL || process.env.VERCEL_URL;
-  if(!process.env.RESEND_API_KEY || !host || !/^[a-z0-9.-]+$/i.test(host))
+  const host="www.tryonhistorymuseum.org";
+  if(!process.env.RESEND_API_KEY)
     return fail("Email setup is unavailable on this deployment.",503);
   const type=opt.action==="invite"?"invite":"recovery";
   const {data,error}=await db.auth.admin.generateLink({type,email:opt.email});

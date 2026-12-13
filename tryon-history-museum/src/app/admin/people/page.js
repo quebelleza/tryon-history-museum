@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { people } from "@/lib/people";
+import Invitations from "./Invitations";
 import People from "./People";
 
 export const metadata = {title:"People & Permissions | Tryon History Museum"};
@@ -31,5 +32,7 @@ export default async function Page({searchParams}) {
       }} : {})
     };
   }).sort((a,b)=>a.name.localeCompare(b.name));
+  if(viewer.isAdmin && searchParams.task==="invitations")
+    return <Invitations rows={contacts} live={process.env.VERCEL_ENV==="production"}/>;
   return <People live={process.env.VERCEL_ENV==="production"} rows={contacts} admin={viewer.isAdmin} initial={searchParams.id || ""}/>;
 }
