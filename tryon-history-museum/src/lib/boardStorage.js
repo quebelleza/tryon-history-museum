@@ -23,6 +23,8 @@ export async function latest(store, year) {
   if (!file) return {};
   const result = await store.download(file);
   if (result.error) throw Error("Report unavailable");
-  const report = checkReport(JSON.parse(await result.data.text()));
-  return {report, years:[...new Set(names.map(n=>n.slice(0,4)))]};
+  const record = JSON.parse(await result.data.text());
+  const report = checkReport(record);
+  return {report, folder:record.folder, approvedAt:record.approvedAt, years:[...new Set(names.map(n=>n.slice(0,4)))]};
 }
+

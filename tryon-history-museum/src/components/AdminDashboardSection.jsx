@@ -21,7 +21,7 @@ const SAGE = "#2D6A4F";
 const AMBER = "#9A6A00";
 const PANEL = { background: "#FFFDF9", border: "1px solid rgba(123,45,38,0.08)" };
 
-const money = (v) => `$${Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+const money = (v) => `$${Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function fmtDate(iso) {
   if (!iso) return "";
@@ -140,8 +140,9 @@ export default function AdminDashboardSection({ children }) {
   const [period, setPeriod] = useState("month");
   const [editing, setEditing] = useState(null);
 
-  const load = useCallback(async () => {
-    const res = await fetch(`/api/admin/overview?period=${period}`);
+  const [retrying,setRetrying]=useState(false);
+  const load = useCallback(async (refresh=false) => {
+    const res = await fetch(`/api/admin/overview?period=${period}${refresh===true?"&refresh=1":""}`);
     if (res.ok) setData(await res.json());
   }, [period]);
 
@@ -193,6 +194,7 @@ export default function AdminDashboardSection({ children }) {
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4" style={{ background: DEEP_RED }}>
             <div className="font-display text-xl" style={{ color: "#FFFDF9" }}>
               Online memberships &amp; donations
+              <p className="font-body text-sm mt-1">Website only · {fmtLongDate(finance.period.from)} – {fmtLongDate(finance.period.to)}</p>
             </div>
             <select
               value={period}
@@ -208,17 +210,17 @@ export default function AdminDashboardSection({ children }) {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 px-6 py-5">
             <div>
               <div className="font-body text-[14px] font-semibold mb-1" style={{ color: "rgba(26,19,17,0.7)" }}>Membership dues</div>
-              <div className="font-display text-4xl font-semibold" style={{ color: WARM_BLACK }}>{money(finance.dues)}</div>
+              <div className="font-body tabular-nums text-2xl font-semibold" style={{ color: WARM_BLACK }}>{money(finance.dues)}</div>
               <div className="font-body text-[14px] mt-1" style={{ color: "rgba(26,19,17,0.55)" }}>New memberships and renewals</div>
             </div>
             <div className="sm:border-l sm:pl-6" style={{ borderColor: "rgba(123,45,38,0.12)" }}>
               <div className="font-body text-[14px] font-semibold mb-1" style={{ color: "rgba(26,19,17,0.7)" }}>Donations</div>
-              <div className="font-display text-4xl font-semibold" style={{ color: WARM_BLACK }}>{money(finance.donations)}</div>
+              <div className="font-body tabular-nums text-2xl font-semibold" style={{ color: WARM_BLACK }}>{money(finance.donations)}</div>
               <div className="font-body text-[14px] mt-1" style={{ color: "rgba(26,19,17,0.55)" }}>Standalone gifts and checkout add-ons</div>
             </div>
             <div className="sm:border-l sm:pl-6" style={{ borderColor: "rgba(123,45,38,0.12)" }}>
               <div className="font-body text-[14px] font-semibold mb-1" style={{ color: "rgba(26,19,17,0.7)" }}>Total received online</div>
-              <div className="font-display text-4xl font-semibold" style={{ color: DEEP_RED }}>{money(finance.total)}</div>
+              <div className="font-body tabular-nums text-2xl font-semibold" style={{ color: DEEP_RED }}>{money(finance.total)}</div>
               <div className="font-body text-[14px] mt-1" style={{ color: "rgba(26,19,17,0.55)" }}>
                 Gross receipts — before refunds{finance.refundedCount > 0 ? ` (${finance.refundedCount} refunded at original amount)` : ""} and processing fees
               </div>
@@ -280,7 +282,12 @@ export default function AdminDashboardSection({ children }) {
           </div>
           {upNext.status === "error" ? (
             <p className="font-body text-[15px] m-0" style={{ color: "rgba(250,247,244,0.75)" }}>
-              Calendar connection unavailable — events can’t be loaded right now. The Google Calendar link below still opens the live calendar.
+              Calendar unavailable. Check the live calendar for events and docent coverage.
+              <button type="button" disabled={retrying} className="block underline mt-3 text-white" onClick={async()=>{
+                setRetrying(true);
+                try{await load(true);}catch{/* Keep the fallback visible. */}
+                finally{setRetrying(false);}
+              }}>{retrying?"Checking…":"Retry calendar"}</button>
             </p>
           ) : upNext.events.length === 0 ? (
             <p className="font-body text-[15px] m-0" style={{ color: "rgba(250,247,244,0.75)" }}>
@@ -497,3 +504,4 @@ export default function AdminDashboardSection({ children }) {
     </div>
   );
 }
+

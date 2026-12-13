@@ -4,7 +4,7 @@ const names="January February March April May June July August September October
 const sum=arr=>arr.reduce((a,b)=>a+b,0);
 const income={41000:"dues",42000:"giving",42020:"giving",42040:"giving",42060:"giving",43010:"grants",45030:"town",46000:"shop",46020:"shop",47000:"refund"};
 function requireMatch(ok){if(!ok)throw Error("Report mismatch")}
-function columns(pages,year,n,isPL){
+function columns(pages,year,n,isPL,labels={}){
   const result={};
   for(const page of pages){
     const idx=page.findIndex(r=>r[0]?.[1]==="Jan "+year);
@@ -18,6 +18,7 @@ function columns(pages,year,n,isPL){
         if(x<header[0][0]-15){
           key=value.match(/^\d{5}\b/)?.[0]||value;
           requireMatch(!Object.hasOwn(result,key));
+          if(/^6\d{4}$/.test(key))labels[key]=value.slice(5).trim()||key;
           result[key]=Array(header.length).fill(null);
         } else {
           const i=header.findIndex(([end])=>Math.abs(end-x)<12);
@@ -33,7 +34,7 @@ function columns(pages,year,n,isPL){
   }
   return result;
 }
-export function extract(files){
+export function extract(files,includeItems=false){
   requireMatch(files.length===3);
   const docs=files.map(readPdf);
   const pl=docs.find(d=>d[0]?.[0]?.[0]?.[1]==="Profit and Loss");
@@ -44,14 +45,15 @@ export function extract(files){
   const year=Number(y), n=names.indexOf(label)+1;
   requireMatch(n>0 && +day===new Date(year,n,0).getDate());
   requireMatch(bs[0][1][0][1]==="As of "+label.slice(0,3)+" "+day+", "+y);
-  const activity=columns(pl,year,n,true), balance=columns(bs,year,n,false);
+  const labels={};
+  const activity=columns(pl,year,n,true,labels), balance=columns(bs,year,n,false);
   const foundation=Object.keys(balance).find(k=>k.startsWith("Foundation Che"));
   const months=Array.from({length:n},(_,i)=>{
     const get=k=>balance[k]?.[i]??0;
     const operating=get("10000"), exhibits=get("10050"), checking=get(foundation);
     requireMatch(balance["10000"]?.[i]!=null && balance["Net Income"]?.[i]!=null);
     for(const k of ["10500","10700","Cash on Hand"])requireMatch(!get(k));
-    const row={operating,exhibits,foundation:checking,escrow:get("Escrow"),bank:operating+exhibits+checking,
+    const row={items:[],operating,exhibits,foundation:checking,escrow:get("Escrow"),bank:operating+exhibits+checking,
       ytdNet:get("Net Income"),income:0,expenses:0,dues:0,giving:0,grants:0,town:0,shop:0,refund:0,
       spending:Object.fromEntries(expenseGroups.map(k=>[k,0]))};
     for(const [code,values] of Object.entries(activity)){
@@ -61,6 +63,7 @@ export function extract(files){
       else {
         requireMatch(/^6\d{4}$/.test(code));
         const group=({"600":"Operations","610":"Professional fees","650":"Exhibits","661":"Events","670":"Utilities"})[code.slice(0,3)]||"Other expenses";
+        row.items.push({group,label:labels[code],value:v});
         row.spending[group]+=v;row.expenses+=v;
       }
     }
@@ -95,5 +98,6 @@ export function extract(files){
     const difference=sum(months.map(m=>m.spending.Utilities))-Math.round(Number(detail.replaceAll(",",""))*100);
     if(difference)warnings.push("The utility detail and year-to-date utility expense differ by $"+(Math.abs(difference)/100).toFixed(2)+". Check which accounts the detail includes.");
   }
+  if(includeItems) report.months.forEach((m,i)=>{m.items=months[i].items;});
   return {...report,warnings};
 }

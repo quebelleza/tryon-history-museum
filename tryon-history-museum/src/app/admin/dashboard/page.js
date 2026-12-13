@@ -1,3 +1,4 @@
+import {money} from "@/lib/financeView.mjs";
 import { Suspense } from "react";
 import Link from "next/link";
 import {verifyAdmin} from "@/lib/supabase/adminAuth";
@@ -15,15 +16,28 @@ export default function AdminDashboardPage() {
 async function Snapshot() {
   const {hasAdminAccess} = await verifyAdmin();
   if (!hasAdminAccess) return null;
-  const {report} = await reportStore().then(s=>latest(s)).catch(()=>({}));
+  const {report,approvedAt} = await reportStore().then(s=>latest(s)).catch(()=>({}));
   if (!report) return null;
   const m = report.months.at(-1);
   const month = new Date(report.year,report.months.length-1,1).toLocaleString("en-US",{month:"long",year:"numeric"});
-  const usd = n => (n/100).toLocaleString("en-US",{style:"currency",currency:"USD"});
-  return <Link href="/admin/financial-overview" className="mb-6 flex flex-wrap justify-between items-center gap-4 p-5 bg-[#FFFDF9] border-l-4 border-[#C4A35A] text-[#1A1311]">
-    <span className="font-display text-xl">CPA report · {month}</span>
-    <span>{m.income>=m.expenses ? "Surplus" : "Shortfall"} · {usd(Math.abs(m.income-m.expenses))}</span>
-    <span>Year to date · {usd(m.ytdNet)}</span>
-    <span className="text-[#7B2D26] font-semibold">Financial overview →</span>
-  </Link>;
+  const cards=[
+    ["Operating balance",m.operating,"HomeTrust at month end"],
+    [m.income>=m.expenses?"Monthly surplus":"Monthly shortfall",Math.abs(m.income-m.expenses),month],
+    [m.ytdNet>=0?"Year-to-date surplus":"Year-to-date shortfall",Math.abs(m.ytdNet),"Through "+month],
+    ["Total bank balances",m.bank,"Includes designated accounts"]
+  ];
+  return <section className="mb-5 bg-[#FFFDF9] text-[#1A1311] border-t-4 border-[#BC994D]">
+    <div className="px-6 py-4 flex flex-wrap justify-between items-center gap-3">
+      <div><h2 className="font-display text-2xl">Museum financial snapshot</h2>
+      <p className="text-sm text-stone-600">CPA report · {month}{approvedAt && " · Published "+new Date(approvedAt).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"America/New_York"})}</p></div>
+      <Link prefetch={false} className="text-[#7B2D26] font-semibold" href="/admin/financial-overview">Explore financials →</Link>
+    </div>
+    <div className="grid sm:grid-cols-2 xl:grid-cols-4 border-t">
+      {cards.map(([label,value,hint],i)=><div key={label} className="px-6 py-4 border-r border-stone-200">
+        <p className="text-sm font-semibold">{label}</p>
+        <p className="text-2xl tabular-nums font-semibold my-1" style={{color:i===1||i===2?(label.includes("shortfall")?"#903D30":"#246353"):"#291F1C"}}>{money(value)}</p>
+        <p className="text-sm text-stone-600">{hint}</p>
+      </div>)}
+    </div>
+  </section>;
 }

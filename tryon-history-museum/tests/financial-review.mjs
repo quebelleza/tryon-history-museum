@@ -69,3 +69,33 @@ test("monthly reminders clamp dates and preserve past completions",()=>{
   apply({action:"grant",amount:"100",received:"80",spent:"1.25",owner:"Team",name:"Exhibit",due:"2030-02-01"});
   assert.equal(state.grants[0].received-state.grants[0].spent,7875);
 });
+
+import {history,change,verifiedDetails,grouped} from "../src/lib/financeView.mjs";
+test("cash comparisons avoid division by zero and handle refunds",()=>{
+  assert.equal(change(200,100,"May"),"100.0% more than May");
+  assert.equal(change(-300,0,"May"),"$3.00 less than May");
+  assert.equal(change(100,null,"May"),"");
+});
+test("chart never fills missing months with zeroes or includes later data",()=>{
+  assert.equal(history(report,null,0).length,1);
+  const series=history(report,{year:2029,months:Array(12).fill(january)},0);
+  assert.equal(series.length,12);
+  assert.equal(series[0].m,1);
+  assert.equal(series.at(-1).year,2030);
+});
+test("detail must reconcile with published figures",()=>{
+  const items=[{label:"Rent",value:25},{label:"Rent",value:-5}];
+  const parsed={year:2030,months:[{...january,items}]};
+  assert.deepEqual(grouped(verifiedDetails(report,parsed)[0]),[["Rent",20]]);
+  parsed.months[0].income++;
+  assert.equal(verifiedDetails(report,parsed),null);
+});
+test("questions remain resolved across months and can be reopened",()=>{
+  const state={};const key="a".repeat(64);
+  const input={month:"2030-01",key,action:"resolve"};
+  assert.throws(()=>applyChange(state,input));
+  applyChange(state,{...input,note:"Checked invoices"},"admin","unused","2030-01-30");
+  assert.equal(state.resolutions[key].note,"Checked invoices");
+  applyChange(state,{month:"2030-02",action:"reopen",key});
+  assert.equal(state.resolutions[key],undefined);
+});

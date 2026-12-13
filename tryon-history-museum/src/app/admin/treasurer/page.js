@@ -1,3 +1,4 @@
+import {questions} from "@/lib/financeArchive";
 import {randomUUID} from "node:crypto";
 import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
@@ -36,6 +37,7 @@ async function save(form){
     else{
       const now=new Date().toISOString();
       message="invalid";
+      if(["resolve","reopen"].includes(input.action) && !(await questions(store)).some(q=>q.id===input.key))throw Error();
       applyChange(state,input,user.id,randomUUID(),now);
       state.version++;state.updatedBy=user.id;state.updatedAt=now;
       message="failed";
@@ -58,6 +60,9 @@ export default async function Treasurer({searchParams}){
   if(!state)return <main className="p-10"><h1 className={title}>Treasurer’s workspace</h1>
     <p className="my-5">{searchParams.message==="failed"?"Cannot confirm private storage. Ask the site administrator to check Supabase access.":"Private storage must be available before saving shared records."}</p>
     <form action={setup}><button className={button}>Set up private workspace</button></form></main>;
+  const review=await reportStore().then(questions).catch(()=>null);
+  const pending=review?.filter(q=>!state.resolutions?.[q.id]);
+  const resolved=review?.filter(q=>state.resolutions?.[q.id]);
   const hidden=(action,key="")=><>
     <input type="hidden" name="version" value={state.version}/>
     <input type="hidden" name="action" value={action}/>
@@ -90,23 +95,59 @@ export default async function Treasurer({searchParams}){
   }
   const bills=state.bills.filter(b=>b.start.slice(0,7)<=month && (!b.stop||month<b.stop)).sort((a,b)=>dueDate(a,month).localeCompare(dueDate(b,month)));
   const messages=new Map([["saved","Changes saved."],["invalid","Check amounts, dates and duplicate bill names."],["conflict","The workspace changed. Review the latest version and try again."],["failed","Could not confirm the save. Reload before retrying."]]);
-  return <main className="p-5 lg:p-10 space-y-5 max-w-5xl">
+  const unpaid=bills.filter(b=>!state.done[month+"/"+b.id]);
+  const completed=checklist.filter((_,i)=>state.done[month+"/task"+i]).length;
+  const due=state.grants.filter(g=>Date.parse(g.due)-Date.parse(today)<=7*86400000);
+  const label=new Date(month+"-01T12:00:00").toLocaleDateString("en-US",{month:"long",year:"numeric"});
+  return <main className="p-5 lg:p-10 space-y-5 max-w-[1440px] tabular-nums">
     <h1 className="font-display text-4xl">Treasurer’s workspace</h1>
     <p>Shared reminders only. Marking a bill paid does not move money or change the CPA reports.</p>
     <p role="status">{messages.get(searchParams.message)}</p>
     <form className="flex flex-wrap gap-4"><input aria-label="Working month" type="month" name="month" defaultValue={month}/><button className={button}>Show month</button></form>
-    <section className={block}><h2 className={title}>Monthly bills · {month}</h2>
+    <nav aria-label="Treasurer summary" className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+      {[
+        ["bills","Unpaid bills · "+label,unpaid.length,unpaid.length?money(unpaid.reduce((s,b)=>s+b.amount,0))+" expected":"No unpaid bills listed"],
+        ["tasks","Month-end tasks",completed+" / "+checklist.length,"Completed · "+label],
+        ["questions","Open CPA questions",pending?.length??"—","All published reports"],
+        ["grants","Grant reports due",due.length,"Overdue or due within 7 days"]
+      ].map(([id,name,v,note])=><a key={id} href={"#"+id} className="p-5 bg-[#FFFDF9] border-t-4 border-[#BC994D] hover:underline">
+        <p className="text-sm">{name}</p><b className="text-3xl my-2 block text-[#73342B]">{v}</b><p className="text-sm text-stone-600">{note}</p>
+      </a>)}
+    </nav>
+    <section className={block} id="questions">
+      <h2 className={title}>Questions from CPA reports</h2>
+      {!review && <p>Could not check the archive. Reload to check outstanding questions.</p>}
+      {pending?.length===0 && <p>No open questions from the import checks.</p>}
+      {pending?.map(q=><div key={q.id} className="border-l-4 border-[#BC994D] pl-4">
+        <b className="text-sm">{q.period}</b><p>{q.text}</p>
+        <details><summary className="cursor-pointer underline text-[#73342B]">Record an answer</summary>
+          <form action={save} className="my-3 space-y-2">{hidden("resolve",q.id)}
+            <Field label="How was this resolved? (120 characters)" name="note"/>
+            <button className={button}>Mark resolved</button>
+          </form>
+        </details>
+      </div>)}
+      {!!resolved?.length && <details><summary className="cursor-pointer">Resolved questions ({resolved.length})</summary>
+        {resolved.map(q=><form key={q.id} action={save} className="mt-3 border-t py-2">{hidden("reopen",q.id)}
+          <p>{q.period} · {q.text}</p><p className="font-semibold">{state.resolutions[q.id].note}</p>
+          <button className="underline">Reopen</button>
+        </form>)}</details>}
+      <p className="text-sm text-stone-600">Recording an answer leaves the published figures unchanged.</p>
+    </section>
+    <div className="grid xl:grid-cols-2 gap-5">
+    <section id="bills" className={block}><h2 className={title}>Monthly bills · {label}</h2>
       {!bills.length && <p>No recurring bills scheduled this month.</p>}
       {bills.map(b=><div key={b.id}>{completion(b.id,b.name+" · "+money(b.amount)+" · "+b.owner,dueDate(b,month))}
         <details><summary className="cursor-pointer text-sm">Manage schedule</summary><form action={save}>{hidden("retire",b.id)}<button className="underline">Stop from {month} onward</button></form></details></div>)}
       <details><summary className="cursor-pointer">Add a recurring bill</summary>{editor("bill")}</details>
     </section>
-    <section className={block}><h2 className={title}>Month-end checklist · {month}</h2>
+    <section id="tasks" className={block}><h2 className={title}>Month-end checklist · {label}</h2>
       {checklist.map((label,i)=>completion("task"+i,label))}
     </section>
-    <section className={block}><h2 className={title}>Grants and restricted funds · Current balances</h2>
+    </div>
+    <section id="grants" className={block}><h2 className={title}>Grants and restricted funds · Current balances</h2>
       <p>These running totals apply across all months. Check restrictions against the original award before spending.</p>
-      {state.grants.map(g=><div className="border-t py-3" key={g.id}>
+      {[...state.grants].sort((a,b)=>a.due.localeCompare(b.due)).map(g=><div className="border-t py-3" key={g.id}>
         <b>{g.name} · {g.owner}</b><p>Report due {reminder(g.due)}</p>
         <p>Award {money(g.amount)} · Received {money(g.received)} · Spent {money(g.spent)}</p>
         <p>Received funds left {money(g.received-g.spent)} · Award left {money(g.amount-g.spent)}</p>

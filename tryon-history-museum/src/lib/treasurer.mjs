@@ -21,6 +21,15 @@ function valid(value){
 export function applyChange(state,form,user,id,now){
   const {action,month,key,name,owner,due,amount,received,spent}=form;
   if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(month))throw Error("Month");
+  if(action==="resolve"||action==="reopen"){
+    if(!/^[a-f0-9]{64}$/.test(key))throw Error("Unknown question");
+    state.resolutions??={};
+    if(action==="resolve"){
+      if(!valid(form.note))throw Error("Resolution required");
+      state.resolutions[key]={note:form.note.trim(),user,at:now};
+    }else delete state.resolutions[key];
+    return;
+  }
   if(action==="complete"){
     if(!checklist.some((_,i)=>key==="task"+i) && !state.bills.some(b=>b.id===key))throw Error("Unknown task");
     const slot=month+"/"+key;
