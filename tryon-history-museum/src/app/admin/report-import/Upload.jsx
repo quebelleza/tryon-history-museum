@@ -41,6 +41,10 @@ export default function Upload(){
       <p>Monthly and year-to-date totals checked. {months.length-preview.previous} new month(s). Earlier published figures stay unchanged.</p>
       {[["Income",last.income],["Expenses",last.expenses],["Surplus / shortfall",last.income-last.expenses],["Bank balances",last.bank],["Year-to-date result",last.ytdNet]].map(([k,v])=>
         <div key={k} className="flex justify-between border-b py-1">{k}<b>{usd(v)}</b></div>)}
+      {preview.report.warnings.length>0 && <div className="bg-amber-50 p-4 space-y-2">
+        <b>Questions to review · No adjustments made</b>
+        {preview.report.warnings.map((w,i)=><p key={i}>{w}</p>)}
+      </div>}
       <details><summary className="cursor-pointer">Check every month</summary>{months.map((m,i)=><p key={i}>{i+1}/{preview.report.year} · Income {usd(m.income)} · Expenses {usd(m.expenses)} · Bank {usd(m.bank)}</p>)}</details>
       <p>Approval shares summaries with the board. Original files remain in the administrator archive.</p>
     </div>}

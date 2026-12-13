@@ -79,5 +79,21 @@ export function extract(files){
     const dollars=Math.round(sum(months.map(m=>m[key]))/100).toLocaleString("en-US");
     requireMatch(ytd?.includes(marker+dollars));
   }
-  return checkReport({year,months});
+  const report=checkReport({year,months});
+  const warnings=[];
+  const seen=new Map();
+  const utilities=statements.find(page=>page.includes("UtilitiesDetail"))||"";
+  for(const [,m,d,yy,payee,amount] of utilities.matchAll(/(\d\d)\/(\d\d)\/(\d{4})(DukeEnergy|EnbridgeGas-NC|TryonWaterBill).{0,160}?67000Utilities([\d,]+\.\d\d)/g)){
+    if(+m!==n||yy!==y)continue;
+    const key=payee+"-"+amount;
+    const date=m+"/"+d;
+    if(seen.has(key))warnings.push("Check "+payee.replace(/([a-z])([A-Z])/g,"$1 $2")+" invoices. The same amount ($"+amount+") appears on "+seen.get(key)+" and "+date+".");
+    seen.set(key,date);
+  }
+  const detail=utilities.match(/TOTAL\$([\d,]+\.\d\d)/)?.[1];
+  if(detail){
+    const difference=sum(months.map(m=>m.spending.Utilities))-Math.round(Number(detail.replaceAll(",",""))*100);
+    if(difference)warnings.push("The utility detail and year-to-date utility expense differ by $"+(Math.abs(difference)/100).toFixed(2)+". Check which accounts the detail includes.");
+  }
+  return {...report,warnings};
 }

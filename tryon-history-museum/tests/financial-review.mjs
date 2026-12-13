@@ -57,3 +57,15 @@ test("expense categories must add up and preserve published months",()=>{
   spending.Events=1;
   assert.throws(()=>checkReport(packet,prior));
 });
+import {applyChange,dueDate} from "../src/lib/treasurer.mjs";
+test("monthly reminders clamp dates and preserve past completions",()=>{
+  const state={bills:[],done:{},grants:[]};
+  const apply=input=>applyChange(state,{month:"2030-01",...input},"admin","abc","2030-01-01");
+  apply({action:"bill",amount:"12.50",owner:"Team",name:"Phone",due:"2030-01-31"});
+  assert.equal(dueDate(state.bills[0],"2030-02"),"2030-02-28");
+  apply({action:"complete",key:"abc"});
+  assert.ok(state.done["2030-01/abc"]);
+  assert.ok(!state.done["2030-02/abc"]);
+  apply({action:"grant",amount:"100",received:"80",spent:"1.25",owner:"Team",name:"Exhibit",due:"2030-02-01"});
+  assert.equal(state.grants[0].received-state.grants[0].spent,7875);
+});
