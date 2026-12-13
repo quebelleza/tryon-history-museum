@@ -1,4 +1,5 @@
 "use client";
+import Invitations from "./Invitations";
 import Link from "next/link";
 import {useState} from "react";
 import {useRouter} from "next/navigation";
@@ -97,7 +98,7 @@ function Editor({p,close}) {
   </div>;
 }
 
-export default function People({rows,admin,initial}){
+export default function People({rows,admin,initial,live}){
   const [search,setSearch]=useState("");
   const [filter,setFilter]=useState("Everyone");
   const [selected,select]=useState(initial);
@@ -114,6 +115,7 @@ export default function People({rows,admin,initial}){
     <p className="uppercase tracking-widest text-xs text-[#73342b]">Museum administration</p>
     <h1 className="font-display text-4xl my-4">People &amp; permissions</h1>
     <p className="mb-6">Board members and active volunteers have active membership throughout their service. Giving and dashboard access are tracked separately.</p>
+    {admin && <Invitations rows={rows} live={live}/>}
     <div className="grid grid-cols-2 md:grid-cols-4 bg-[#fffdf9] border-t-4 border-[#ba9f58]">
       {["Active members","Board","Active volunteers","Donor circles"].map(f=><button key={f} aria-pressed={filter===f}
         className={"text-left border-r p-5 "+(filter===f?"bg-[#73342b] text-white":"")} onClick={()=>{setFilter(f);setSearch("");select("");show(30);}}>

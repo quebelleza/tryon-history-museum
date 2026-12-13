@@ -1,3 +1,4 @@
+import {holdReason} from "@/lib/invitations.mjs";
 import { redirect } from "next/navigation";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -14,9 +15,11 @@ export default async function Page({searchParams}) {
   } catch {
     return <p role="alert" className="p-10">We couldn’t verify the directory. Refresh before making any changes.</p>;
   }
-  const contacts = rows.map(({member:m,board,user,setup,status,service,volunteers})=>{
+  const contacts = rows.map(row=>{
+    const {member:m,board,user,setup,status,service,volunteers}=row;
     const meta = user?.app_metadata || {};
     return {
+      ...(viewer.isAdmin ? {hold:holdReason(row)} : {}),
       id:m?.id || null, name:m ? [m.first_name,m.last_name].filter(Boolean).join(" ") : volunteers[0].full_name,
       email:m?.email || volunteers[0]?.email || "", board, status, service,
       donor:m?.donor_class || m?.donor_level || "none",
@@ -28,5 +31,5 @@ export default async function Page({searchParams}) {
       }} : {})
     };
   }).sort((a,b)=>a.name.localeCompare(b.name));
-  return <People rows={contacts} admin={viewer.isAdmin} initial={searchParams.id || ""}/>;
+  return <People live={process.env.VERCEL_ENV==="production"} rows={contacts} admin={viewer.isAdmin} initial={searchParams.id || ""}/>;
 }

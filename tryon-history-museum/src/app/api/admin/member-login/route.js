@@ -1,3 +1,4 @@
+import {holdReason,inAudience} from "@/lib/invitations.mjs";
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
@@ -15,6 +16,11 @@ export async function POST(request) {
   const opt=row?.setup;
   if(!opt?.action || body.action!==opt.action || body.email!==opt.email || body.target!== (opt.id || null) ||
     body.role!== (opt.role || null)) return fail("The record has changed. Refresh before continuing.");
+  if ("scope" in body) {
+    if(process.env.VERCEL_ENV!=="production")return fail("Bulk sending is available on the live site only.",403);
+    if(opt.action!=="invite" || !inAudience(row,body.scope) || holdReason(row))
+      return fail("Eligibility has changed. Refresh and review the group.");
+  }
   const m=row.member;
   if(opt.action==="link"){
     const {data,error}=await db.from("members").update({auth_user_id:opt.id})
