@@ -1,8 +1,6 @@
-import {createHash,randomUUID} from "node:crypto";
 import {verifyAdmin} from "@/lib/supabase/adminAuth";
-import {reportStore,latest} from "@/lib/boardStorage";
-import {checkReport,fields,expenseGroups} from "@/lib/boardReport.mjs";
-import {extract} from "@/lib/cpaReport.mjs";
+import {reportStore} from "@/lib/boardStorage";
+import {currentIndex,loadForImport,planImport,commitImport} from "@/lib/reportImports.mjs";
 import {revalidatePath} from "next/cache";
 
 export const dynamic="force-dynamic";
@@ -10,60 +8,55 @@ function error(message,status=400){return Response.json({error:message},{status}
 export async function POST(request){
   const {user,isAdmin}=await verifyAdmin();
   if(!isAdmin || request.headers.get("x-thm-import")!=="1")return error("Administrator access required.",403);
-  if(+request.headers.get("content-length")>4200000)return error("Choose three PDFs under 4 MB combined.");
-  let report, files, form;
+  if(+request.headers.get("content-length")>4200000)return error("Choose PDFs under 4 MB combined.");
+  let inputs,form;
   try{
     form=await request.formData();
     const input=form.getAll("reports");
-    if(input.length!==3 || input.reduce((n,f)=>n+f.size,0)>4000000)return error("Choose three PDFs under 4 MB combined.");
-    files=await Promise.all(input.map(async f=>Buffer.from(await f.arrayBuffer())));
-    report=extract(files);
-  }catch{
-    return error("We couldn’t verify the totals or layout. Choose the original financial statements, P&L by month and balance sheet by month for the same period. Scans and password-protected files aren’t supported.");
-  }
-  const digest=createHash("sha256").update(JSON.stringify(report)).digest("hex");
-  const period=report.year+"-"+String(report.months.length).padStart(2,"0");
+    if(!input.length||input.reduce((n,f)=>n+f.size,0)>4000000)return error("Choose one or more PDFs under 4 MB combined.");
+    inputs=await Promise.all(input.map(async file=>{
+      const bytes=Buffer.from(await file.arrayBuffer());
+      if(bytes.subarray(0,5).toString()!=="%PDF-"||!bytes.includes("%%EOF"))throw Error();
+      return {name:file.name.slice(0,160),bytes};
+    }));
+  }catch{return error("Choose valid PDF files.");}
   try{
     const store=await reportStore(true);
-    const prior=(await latest(store,report.year)).report;
-    try{checkReport(report,prior);}
-    catch{
-      const changed=prior.months.findIndex((m,i)=>{
-        const next=report.months[i];
-        return !next || fields.some(k=>m[k]!==next[k]) || (m.spending && expenseGroups.some(k=>m.spending[k]!==next.spending[k]));
-      });
-      return error("A previously published month is missing or changed ("+(changed+1)+"/"+report.year+"). Review with the CPA. No figures were replaced.",409);
-    }
-    if(prior?.months.length===report.months.length)return error("This period is already published. No changes made.",409);
-    if(!form.has("approve"))return Response.json({report,digest,previous:prior?.months.length||0});
-    if(form.get("approve")!==digest)return error("The figures changed. Review again.");
-    const folder="originals/"+period+"/"+randomUUID();
-    for(const [i,file] of files.entries()){
-      const saved=await store.upload(folder+"/"+i+".pdf",file,{contentType:"application/pdf",upsert:false});
-      if(saved.error)throw Error();
-    }
-    const record={...report,folder,approvedBy:user.id,approvedAt:new Date().toISOString()};
-    const result=await store.upload(period+".json",JSON.stringify(record),{contentType:"application/json",upsert:false});
-    if(result.error)throw Error();
-    revalidatePath("/admin/dashboard");
-    revalidatePath("/admin/financial-overview");
-    revalidatePath("/admin/report-import");
-    return Response.json({published:true});
-  }catch{return error("Couldn’t confirm private storage. Check the latest published month before retrying.",503);}
+    const prior=await loadForImport(store);
+    const plan=planImport(prior,inputs);
+    if(!form.has("approve"))return Response.json(plan.preview);
+    if(!plan.preview.count||form.get("approve")!==plan.preview.digest)return error("The archive or selection changed. Review again.",409);
+    await commitImport(store,plan,user.id);
+    for(const page of ["dashboard","financial-overview","report-import","treasurer"])revalidatePath("/admin/"+page);
+    return Response.json({published:true,updated:plan.preview.changes.length});
+  }catch(e){
+    if(e instanceof RangeError&&e.message.startsWith("The figures for "))return error(e.message,409);
+    return error("We couldn’t confirm the archive or verify all totals. Refresh and review before retrying.",503);
+  }
 }
 
 export async function GET(request){
   if(!(await verifyAdmin()).isAdmin)return error("Administrator access required.",403);
   const params=new URL(request.url).searchParams;
-  const period=params.get("period"), slot=params.get("file");
-  if(!/^\d{4}-\d{2}$/.test(period)||!/^[012]$/.test(slot))return error("Invalid selection.");
+  const period=params.get("period"),slot=params.get("file"),id=params.get("id");
   try{
     const store=await reportStore();
-    const source=await store.download(period+".json");
-    const {folder}=JSON.parse(await source.data.text());
-    if(!folder?.startsWith("originals/"+period+"/"))throw Error();
-    const original=await store.download(folder+"/"+slot+".pdf");
+    let path,filename;
+    if(id&&/^[a-f0-9]{64}$/.test(id)){
+      const record=(await currentIndex(store))?.documents.find(d=>d.id===id);
+      if(!record)throw Error();
+      path=record.path;
+      filename="THM-"+(record.period||"archive")+"-"+record.kind+"-"+id.slice(0,8);
+    }else{
+      if(!/^\d{4}-\d{2}$/.test(period)||!/^[012]$/.test(slot))return error("Invalid selection.");
+      const source=await store.download(period+".json");
+      const {folder}=JSON.parse(await source.data.text());
+      if(!folder?.startsWith("originals/"+period+"/"))throw Error();
+      path=folder+"/"+slot+".pdf";
+      filename="THM-"+period+"-"+slot;
+    }
+    const original=await store.download(path);
     if(original.error)throw Error();
-    return new Response(original.data,{headers:{"Content-Type":"application/pdf","Cache-Control":"private, no-store","Content-Disposition":'attachment; filename="THM-'+period+'-'+slot+'.pdf"'}});
+    return new Response(original.data,{headers:{"Content-Type":"application/pdf","Cache-Control":"private, no-store","Content-Disposition":'attachment; filename="'+filename+'.pdf"'}});
   }catch{return error("Original unavailable.",404);}
 }

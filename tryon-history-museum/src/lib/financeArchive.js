@@ -1,3 +1,4 @@
+import {currentIndex} from "./reportImports.mjs";
 import {extract} from "./cpaReport.mjs";
 import {verifiedDetails} from "./financeView.mjs";
 import {createHash} from "node:crypto";
@@ -17,6 +18,9 @@ export async function expenseItems(store,report,folder){
 
 // Admin-only. Keep earlier questions open when a new month is published.
 export async function questions(store){
+  const index=await currentIndex(store);
+  if(index)return index.warnings.map(({period,text})=>({period,text,
+    id:createHash("sha256").update(period+".json|"+text).digest("hex")}));
   const {data,error}=await store.list("",{limit:1000,sortBy:{column:"name",order:"desc"}});
   if(error)throw Error("Archive unavailable");
   const files=data.map(x=>x.name).filter(n=>/^\d{4}-\d{2}\.json$/.test(n));

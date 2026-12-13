@@ -1,3 +1,4 @@
+import {currentIndex,fullYears,figures} from "./reportImports.mjs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkReport } from "./boardReport.mjs";
 
@@ -16,6 +17,21 @@ export async function reportStore(create = false) {
 }
 
 export async function latest(store, year) {
+  const index=await currentIndex(store);
+  if(index){
+    const all=fullYears(index);
+    const years=Object.keys(all).sort().reverse();
+    const yearKey=year?String(year):years[0];
+    const partial=Object.keys(index.months).sort().reverse()
+      .filter(p=>!index.months[p].activity||!index.months[p].balance)
+      .map(period=>({period,...figures(index.months[period])}));
+    if(!years.includes(yearKey))return {partial,years};
+    const months=all[yearKey];
+    const report=checkReport({year:+yearKey,months});
+    const approvedAt=index.documents.filter(d=>d.period?.startsWith(yearKey+"-")&&+d.period.slice(5)>=months.length)
+      .map(d=>d.approvedAt).sort().at(-1);
+    return {report,years,approvedAt,partial,lines:months.map(m=>m.items)};
+  }
   const {data,error} = await store.list("", {limit:1000, sortBy:{column:"name",order:"desc"}});
   if (error) throw Error("Cannot list reports");
   const names = data.map(x => x.name).filter(n => /^\d{4}-\d{2}\.json$/.test(n));

@@ -1,3 +1,4 @@
+import AdditionalReports from "@/components/AdditionalReports";
 import {redirect} from "next/navigation";
 import Link from "next/link";
 import {verifyAdmin} from "@/lib/supabase/adminAuth";
@@ -36,15 +37,15 @@ export default async function Page({searchParams}){
   const {hasAdminAccess,isAdmin}=await verifyAdmin();
   if(!hasAdminAccess)redirect("/admin/dashboard");
   const store=await reportStore().catch(()=>null);
-  const {report,years,folder}=store?await latest(store,searchParams.year).catch(()=>({})):{};
+  const {report,years,folder,lines,partial}=store?await latest(store,searchParams.year).catch(()=>({})):{};
   if(!report)return <main className="p-10"><h1 className="font-display text-4xl">Financial overview</h1>
-    <p className="my-5">No statement available for this selection.</p>
+    {partial?.length?<AdditionalReports rows={partial}/>:<p className="my-5">No statement available for this selection.</p>}
     {isAdmin && <Link href="/admin/report-import">Import reports →</Link>}</main>;
   const {year,months}=report;
   const index=months[Number(searchParams.m)-1]?Number(searchParams.m)-1:months.length-1;
   const [prior,details]=await Promise.all([
     years.includes(String(year-1))?latest(store,year-1).then(r=>r.report).catch(()=>null):null,
-    expenseItems(store,report,folder).catch(()=>null)
+    lines??expenseItems(store,report,folder).catch(()=>null)
   ]);
   const current=months[index],previous=index?months[index-1]:prior?.months[11];
   const prevName=monthName((index+11)%12);
@@ -68,6 +69,7 @@ export default async function Page({searchParams}){
         <button className="px-4 py-2 bg-[#7B2D26] text-white">Show report</button><Print/>
       </form>
     </header>
+    <AdditionalReports rows={partial}/>
     <section className="bg-[#FFFDF9]">
       <h2 className="font-display bg-[#73342B] text-white text-2xl px-6 py-3">{period}</h2>
       <div className="grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x">

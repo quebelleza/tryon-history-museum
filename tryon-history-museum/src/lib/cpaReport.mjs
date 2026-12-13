@@ -45,13 +45,32 @@ export function extract(files,includeItems=false){
   const year=Number(y), n=names.indexOf(label)+1;
   requireMatch(n>0 && +day===new Date(year,n,0).getDate());
   requireMatch(bs[0][1][0][1]==="As of "+label.slice(0,3)+" "+day+", "+y);
-  const labels={};
-  const activity=columns(pl,year,n,true,labels), balance=columns(bs,year,n,false);
+  const months=tableRows(pl,bs,year,n);
+  const end=months.at(-1), text=statements.join("");
+  function verify(marker,cents){
+    const value=text.split(marker)[1]?.match(/^\$?([\d,]+)/)?.[1];
+    requireMatch(value && Math.abs(Number(value.replaceAll(",",""))*100-cents)<=50);
+  }
+  verify("TotalIncome",end.income);
+  verify("TotalExpenses",end.expenses);
+  verify("TotalBankAccounts",end.bank);
+  const ytd=text.split("Budgetvs.Actual")[1];
+  for(const [key,marker] of [["income","TotalIncome"],["expenses","TotalExpenses"]]){
+    const dollars=Math.round(sum(months.map(m=>m[key]))/100).toLocaleString("en-US");
+    requireMatch(ytd?.includes(marker+dollars));
+  }
+  const report=checkReport({year,months});
+  const warnings=utilityChecks(statements,year,n,months);
+  if(includeItems) report.months.forEach((m,i)=>{m.items=months[i].items;});
+  return {...report,warnings};
+}
+function tableRows(pl,bs,year,n){  const labels={};
+  const activity=pl?columns(pl,year,n,true,labels):{}, balance=bs?columns(bs,year,n,false):{};
   const foundation=Object.keys(balance).find(k=>k.startsWith("Foundation Che"));
   const months=Array.from({length:n},(_,i)=>{
     const get=k=>balance[k]?.[i]??0;
     const operating=get("10000"), exhibits=get("10050"), checking=get(foundation);
-    requireMatch(balance["10000"]?.[i]!=null && balance["Net Income"]?.[i]!=null);
+    if(bs)requireMatch(balance["10000"]?.[i]!=null && balance["Net Income"]?.[i]!=null);
     for(const k of ["10500","10700","Cash on Hand"])requireMatch(!get(k));
     const row={items:[],operating,exhibits,foundation:checking,escrow:get("Escrow"),bank:operating+exhibits+checking,
       ytdNet:get("Net Income"),income:0,expenses:0,dues:0,giving:0,grants:0,town:0,shop:0,refund:0,
@@ -69,20 +88,11 @@ export function extract(files,includeItems=false){
     }
     return row;
   });
-  const end=months.at(-1), text=statements.join("");
-  function verify(marker,cents){
-    const value=text.split(marker)[1]?.match(/^\$?([\d,]+)/)?.[1];
-    requireMatch(value && Math.abs(Number(value.replaceAll(",",""))*100-cents)<=50);
-  }
-  verify("TotalIncome",end.income);
-  verify("TotalExpenses",end.expenses);
-  verify("TotalBankAccounts",end.bank);
-  const ytd=text.split("Budgetvs.Actual")[1];
-  for(const [key,marker] of [["income","TotalIncome"],["expenses","TotalExpenses"]]){
-    const dollars=Math.round(sum(months.map(m=>m[key]))/100).toLocaleString("en-US");
-    requireMatch(ytd?.includes(marker+dollars));
-  }
-  const report=checkReport({year,months});
+  return months;
+}
+
+export function utilityChecks(statements,year,n,months){
+  const y=String(year);
   const warnings=[];
   const seen=new Map();
   const utilities=statements.find(page=>page.includes("UtilitiesDetail"))||"";
@@ -94,10 +104,50 @@ export function extract(files,includeItems=false){
     seen.set(key,date);
   }
   const detail=utilities.match(/TOTAL\$([\d,]+\.\d\d)/)?.[1];
-  if(detail){
+  if(detail && months?.every(m=>m?.spending)){
     const difference=sum(months.map(m=>m.spending.Utilities))-Math.round(Number(detail.replaceAll(",",""))*100);
     if(difference)warnings.push("The utility detail and year-to-date utility expense differ by $"+(Math.abs(difference)/100).toFixed(2)+". Check which accounts the detail includes.");
   }
-  if(includeItems) report.months.forEach((m,i)=>{m.items=months[i].items;});
-  return {...report,warnings};
+  return warnings;
+}
+
+export const slot=(year,n)=>year+"-"+String(n).padStart(2,"0");
+const cents=s=>Number(s.replace(/[^\d]/g,""))*(s.includes("(")||s.includes("-")?-1:1)*(s.includes(".")?1:100);
+export function parseDocument(bytes){
+  const pages=readPdf(bytes);
+  const title=pages[0]?.[0]?.[0]?.[1];
+  if(title==="Balance Sheet"||title==="Profit and Loss"){
+    const pl=title==="Profit and Loss";
+    const header=pages[0].find(r=>/^Jan 20\d\d$/.test(r[0]?.[1]));
+    const n=header.length-Number(pl),year=Number(header[0][1].slice(-4));
+    requireMatch(n>=1&&n<=12);
+    const rows=tableRows(pl?pages:null,pl?null:pages,year,n);
+    let net=0;
+    const months=rows.map(r=>{
+      if(!pl){
+        const {operating,exhibits,foundation,escrow,bank,ytdNet}=r;
+        return {operating,exhibits,foundation,escrow,bank,ytdNet};
+      }
+      const {income,expenses,dues,giving,grants,town,shop,refund,spending,items}=r;
+      net+=income-expenses;
+      return {income,expenses,dues,giving,grants,town,shop,refund,spending,items,ytdNet:net};
+    });
+    return {kind:pl?"activity":"balance",year,n,months};
+  }
+  requireMatch(typeof pages[0]==="string"&&pages[0].startsWith("FinancialStatements"));
+  const [,month,day,y]=pages[0].match(/periodended([A-Za-z]+)(\d{1,2}),(20\d\d)/);
+  const year=+y,n=names.indexOf(month)+1;
+  requireMatch(n>0 && +day===new Date(year,n,0).getDate());
+  const text=pages.join("").split("Budgetvs.Actual")[0];
+  requireMatch(text.includes("StatementofFinancialActivity"+month+y));
+  function amount(marker){
+    const match=text.split(marker)[1]?.match(/^\$?(\(?-?[\d,]+(?:\.\d{2})?\)?)/);
+    requireMatch(match);
+    return cents(match[1]);
+  }
+  const income=amount("TotalIncome"),expenses=amount("TotalExpenses"),net=amount("NETOPERATINGINCOME");
+  requireMatch(Math.abs(income-expenses-net)<=100);
+  const summary={income,expenses,net};
+  if(text.includes("TotalBankAccounts"))summary.bank=amount("TotalBankAccounts");
+  return {kind:"summary",year,n,summary,pages};
 }

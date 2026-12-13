@@ -1,3 +1,4 @@
+import AdditionalReports from "@/components/AdditionalReports";
 import {money} from "@/lib/financeView.mjs";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -16,8 +17,8 @@ export default function AdminDashboardPage() {
 async function Snapshot() {
   const {hasAdminAccess} = await verifyAdmin();
   if (!hasAdminAccess) return null;
-  const {report,approvedAt} = await reportStore().then(s=>latest(s)).catch(()=>({}));
-  if (!report) return null;
+  const {report,approvedAt,partial} = await reportStore().then(s=>latest(s)).catch(()=>({}));
+  if (!report) return <AdditionalReports rows={partial} compact/>;
   const m = report.months.at(-1);
   const month = new Date(report.year,report.months.length-1,1).toLocaleString("en-US",{month:"long",year:"numeric"});
   const cards=[
@@ -26,7 +27,8 @@ async function Snapshot() {
     [m.ytdNet>=0?"Year-to-date surplus":"Year-to-date shortfall",Math.abs(m.ytdNet),"Through "+month],
     ["Total bank balances",m.bank,"Includes designated accounts"]
   ];
-  return <section className="mb-5 bg-[#FFFDF9] text-[#1A1311] border-t-4 border-[#BC994D]">
+  const last=report.year+"-"+String(report.months.length).padStart(2,"0");
+  return <><AdditionalReports rows={partial?.filter(m=>m.period>last)} compact/><section className="mb-5 bg-[#FFFDF9] text-[#1A1311] border-t-4 border-[#BC994D]">
     <div className="px-6 py-4 flex flex-wrap justify-between items-center gap-3">
       <div><h2 className="font-display text-2xl">Museum financial snapshot</h2>
       <p className="text-sm text-stone-600">CPA report · {month}{approvedAt && " · Published "+new Date(approvedAt).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"America/New_York"})}</p></div>
@@ -39,5 +41,5 @@ async function Snapshot() {
         <p className="text-sm text-stone-600">{hint}</p>
       </div>)}
     </div>
-  </section>;
+  </section></>;
 }
