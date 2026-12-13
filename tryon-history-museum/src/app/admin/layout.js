@@ -11,7 +11,7 @@ export default async function AdminLayout({ children }) {
   return (
     <div className="flex min-h-screen" style={{ background: "#F5F0EB" }}>
       <AdminSidebar role={role} />
-      <div className="flex-1 ml-0 lg:ml-[256px]">
+      <div className="flex-1 min-w-0">
         {/* Top header bar */}
         <div
           className="flex items-center justify-between px-8 py-3"

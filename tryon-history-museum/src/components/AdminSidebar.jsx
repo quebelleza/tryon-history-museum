@@ -17,7 +17,7 @@ import {
   LogOut,
   ArrowLeft,
   Menu,
-  X,
+  X, Lock, ChevronDown, PanelLeftClose, PanelLeftOpen, Receipt, CreditCard, FileUp,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -52,7 +52,12 @@ const navSections = [
   },
   {
     label: "Financial",
-    items: [{ label: "Finances", href: "/admin/finances", icon: Landmark, adminOnly: true }],
+    items: [
+      { label: "Financial Overview", href: "/admin/financial-overview", icon: Landmark },
+      { label: "Transactions", href: "/admin/finances", icon: Receipt, adminOnly: true },
+      { label: "Stripe Review", href: "/admin/stripe-review", icon: CreditCard, adminOnly: true },
+      { label: "Import Reports", href: "/admin/report-import", icon: FileUp, adminOnly: true },
+    ],
   },
   {
     label: "Communications",
@@ -67,6 +72,20 @@ export default function AdminSidebar({ role }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+
+  const [hidden, setHidden] = useState(false);
+  const [closed, setClosed] = useState({});
+  useEffect(() => {
+    try { setHidden(localStorage.getItem("thm:sidebar") === "hidden"); } catch {}
+  }, []);
+  function toggle() {
+    setHidden(!hidden);
+    try { localStorage.setItem("thm:sidebar", hidden ? "open" : "hidden"); } catch {}
+  }
+  useEffect(() => {
+    const active = navSections.find(s => s.items.some(i => i.href === pathname));
+    if (active) setClosed(prev => ({ ...prev, [active.label]: false }));
+  }, [pathname]);
 
   // Close the mobile drawer on navigation.
   useEffect(() => setOpen(false), [pathname]);
@@ -114,21 +133,25 @@ export default function AdminSidebar({ role }) {
       );
     }
 
+    const restricted = item.adminOnly && role !== "admin";
     const inner = (
       <>
         <Icon size={17} strokeWidth={1.8} />
         <span className="font-body text-[15px] font-medium flex-1">{item.label}</span>
+        {item.adminOnly && <Lock size={14} aria-label="Administrator access required" />}
       </>
     );
     const cls =
       "flex items-center gap-3 no-underline px-3 py-3 rounded-md transition-colors duration-150 hover:bg-[rgba(250,247,244,0.06)] focus-visible:outline focus-visible:outline-2";
 
+    if (restricted) return <div key={item.label} className={cls} style={itemStyle(false)}
+      title="Administrator access required" aria-disabled="true">{inner}</div>;
     return item.external ? (
       <a key={item.label} href={item.href} target="_blank" rel="noreferrer" className={cls} style={itemStyle(false)}>
         {inner}
       </a>
     ) : (
-      <Link key={item.label} href={item.href} className={cls} style={itemStyle(isActive)}>
+      <Link onClick={() => setOpen(false)} prefetch={item.adminOnly ? false : undefined} key={item.label} href={item.href} className={cls} style={itemStyle(isActive)}>
         {inner}
       </Link>
     );
@@ -136,6 +159,9 @@ export default function AdminSidebar({ role }) {
 
   return (
     <>
+      <div className={hidden ? "hidden lg:block w-14 shrink-0" : "hidden lg:block w-[256px] shrink-0"} />
+      {hidden && <button onClick={toggle} aria-label="Show sidebar" aria-expanded={false}
+        className="hidden lg:flex fixed left-0 top-0 bottom-0 w-14 pt-5 justify-center bg-[#1A1311] text-[#C4A35A]"><PanelLeftOpen /></button>}
       {/* Mobile menu toggle */}
       <button
         onClick={() => setOpen(!open)}
@@ -160,7 +186,7 @@ export default function AdminSidebar({ role }) {
       <aside
         className={`fixed top-0 left-0 h-full w-[256px] flex flex-col z-40 transition-transform duration-200 ${
           open ? "translate-x-0" : "-translate-x-full"
-        } lg:translate-x-0`}
+        } ${hidden ? "lg:hidden" : "lg:translate-x-0"}`}
         style={{ background: WARM_BLACK, borderRight: "1px solid rgba(196,163,90,0.12)" }}
       >
         {/* Back to Museum Website — always first */}
@@ -176,9 +202,10 @@ export default function AdminSidebar({ role }) {
         </Link>
 
         {/* Logo area */}
-        <div className="px-6 pt-5 pb-5" style={{ borderBottom: "1px solid rgba(196,163,90,0.1)" }}>
+        <div className="px-6 pt-5 pb-5 relative" style={{ borderBottom: "1px solid rgba(196,163,90,0.1)" }}>
           <div className="font-display text-[17px] font-semibold uppercase tracking-wider" style={{ color: GOLD_ACCENT }}>
             Museum Admin
+            <button onClick={toggle} aria-label="Hide sidebar" aria-expanded="true" className="hidden lg:block absolute right-5 top-6"><PanelLeftClose size={20}/></button>
           </div>
           <div className="font-body text-[12px] mt-1" style={{ color: "rgba(250,247,244,0.4)" }}>
             Tryon History Museum
@@ -186,17 +213,18 @@ export default function AdminSidebar({ role }) {
         </div>
 
         {/* Navigation — independently scrollable */}
-        <nav className="flex-1 py-4 px-3 space-y-6 overflow-y-auto">
+        <nav className="flex-1 py-4 px-3 space-y-3 overflow-y-auto">
           {navSections.map((section) => (
             <div key={section.label}>
-              <div
-                className="font-body text-[12px] uppercase font-semibold px-3 pb-2"
+              <button type="button" aria-expanded={!closed[section.label]}
+                onClick={() => setClosed(prev => ({ ...prev, [section.label]: !prev[section.label] }))}
+                className="w-full flex items-center justify-between font-body text-[12px] uppercase font-semibold px-3 py-2"
                 style={{ letterSpacing: "0.16em", color: GOLD_ACCENT }}
               >
-                {section.label}
-              </div>
-              <div className="space-y-0.5">
-                {section.items.filter((item) => !item.adminOnly || role === "admin").map(renderItem)}
+                {section.label}<ChevronDown size={15} className={closed[section.label] ? "-rotate-90" : ""}/>
+              </button>
+              <div hidden={closed[section.label]} className="space-y-0.5">
+                {section.items.map(renderItem)}
               </div>
             </div>
           ))}

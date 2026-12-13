@@ -135,7 +135,7 @@ function relDate(iso) {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-export default function AdminDashboardSection() {
+export default function AdminDashboardSection({ children }) {
   const [data, setData] = useState(null);
   const [period, setPeriod] = useState("month");
   const [editing, setEditing] = useState(null);
@@ -186,6 +186,7 @@ export default function AdminDashboardSection() {
         </div>
       </div>
 
+      {children}
       {/* Online memberships & donations — admins only, matching the Finances gate */}
       {isAdmin && finance && (
         <div className="mb-6" style={{ ...PANEL, borderColor: "rgba(123,45,38,0.2)" }}>
