@@ -9,11 +9,13 @@ const field="bg-white border border-[#d8cec1] p-3 max-w-full";
 const link="text-[#73342b] font-semibold underline underline-offset-4";
 const active=p=>["active","expiring_soon"].includes(p.status);
 const volunteer=p=>p.board || p.volunteers.some(v=>v.status==="active");
-const access=a=>!a?"":a.missing?"Check login":!a.id?"No linked login":a.role==="admin"?"Administrator":a.role==="board_member"?(a.finance?"Board + finance":"Board dashboard"):"No dashboard";
+const access=a=>!a?"":a.missing?"Check login":!a.id?(a.setup?.action==="resend"?"Awaiting sign-in":"No linked login"):a.role==="admin"?"Administrator":a.role==="board_member"?(a.finance?"Board + finance":"Board dashboard"):"No dashboard";
 
 function Editor({p,close}) {
   const a=p.account;
   const router=useRouter();
+  const setup=a?.setup;
+  const waiting=Boolean(setup && !["admin","board_member"].includes(a.role));
   const [board,setBoard]=useState(p.board);
   const [level,setLevel]=useState(a?.finance?"finance":a?.role);
   const [busy,setBusy]=useState(false);
@@ -27,7 +29,8 @@ function Editor({p,close}) {
       const response=await fetch(url,{method,headers:{"Content-Type":"application/json","x-thm-access":"1"},body:JSON.stringify(body)});
       if(!response.ok)throw new Error((await response.json()).error);
       router.refresh();
-      close("Saved changes for "+p.name+".");
+      const result=await response.json();
+      close(result.message || "Saved changes for "+p.name+".");
     }catch(e){setError(e.message || "Could not save changes.");setBusy(false);}
   }
   return <div className="bg-[#faf6ee] p-5 border-l-4 border-[#b69b53] space-y-5">
@@ -46,22 +49,45 @@ function Editor({p,close}) {
     {!p.id && <p>No linked member record. Check for an existing member before adding anyone. Service is shown here until the records are linked.</p>}
     {a && !a.missing && <fieldset className="space-y-4" disabled={busy}>
       <legend className="font-display text-2xl">Board service &amp; dashboard access</legend>
-      <p>{a.id?"Login · "+a.login:"No linked login. Board service can be recorded without granting access."}</p>
+      {a.id && <p>Login · {a.login}</p>}
+      {setup && <div className="bg-white border-l-4 border-[#ba9f58] p-4 space-y-3">
+        <strong>Login setup</strong>
+        {setup.error ? <p>{setup.error}</p> : setup.action==="link" ? <>
+          <p>We found a verified login for {setup.email}. Confirm this is the right person. Current access · {access(setup)}</p>
+          <button type="button" className={action} disabled={board!==p.board} onClick={()=>save("/api/admin/member-login","POST",
+            {id:p.id,action:"link",email:setup.email,target:setup.id,role:setup.role},
+            "Link "+setup.email+" to "+p.name+"? Existing access stays the same · "+access(setup)+".")}>Link existing login</button>
+        </> : <>
+          <p>{setup.action==="resend"?"Waiting for the first sign-in. Refresh after setup.":"No login found for this address."} An invitation lets {p.name} set a password. Financial access requires a separate approval.</p>
+          <button type="button" className={action} disabled={board!==p.board} onClick={()=>save("/api/admin/member-login","POST",
+            {id:p.id,action:setup.action,email:setup.email,target:setup.id || null,role:null},
+            "Send a real setup email to "+setup.email+" for "+p.name+"? This does not grant dashboard access."+(location.hostname.endsWith(".vercel.app")?" This invitation opens the preview site and may require Vercel access.":""))}>
+            {setup.action==="invite"?"Send":"Resend"} login invitation to {setup.email}</button>
+        </>}
+        {board!==p.board && <p>Save or undo the board change before continuing with login setup.</p>}
+      </div>}
       <label className="flex gap-2 items-center"><input type="checkbox" checked={board} onChange={e=>{
         setBoard(e.target.checked);
         if(!e.target.checked && role==="board_member")setLevel("member");
       }}/> Current board member · includes active volunteer and membership status</label>
-      {a.id && <label className="block">Dashboard access
-        <select className={field+" block mt-2"} value={level} disabled={a.self} onChange={e=>setLevel(e.target.value)}>
+      {a.id && !waiting && <label className="block">Dashboard access
+        <select className={field+" block mt-2"} value={role} disabled={a.self} onChange={e=>setLevel(e.target.value)}>
           <option value="member">No dashboard access</option>
           {board && <option value="board_member">Board dashboard and financial overview</option>}
-          {board && <option value="finance">Board dashboard + financial tools</option>}
           <option value="admin">Administrator · full control</option>
         </select>
       </label>}
+      <div className="bg-white p-4 space-y-2">
+        <label className="flex gap-2 items-center font-semibold">
+          <input type="checkbox" checked={role==="admin" || level==="finance"}
+            disabled={a.self || !a.id || waiting || !board || role==="admin" || (setup && level!=="finance")}
+            onChange={e=>setLevel(e.target.checked?"finance":"board_member")}/> Financial access
+        </label>
+        <p>{role==="admin"?"Included with full administrator access.":!a.id || waiting?"Link a verified login first.":!board?"Select Current board member to enable financial access.":role==="member"?"Checking this also grants board dashboard access.":"Includes transactions, Stripe review, the treasurer’s workspace and publishing CPA reports."}</p>
+      </div>
       {a.self && <p>Another administrator must change your access.</p>}
       {role==="admin" && <p>Administrators keep full access even when board service ends.</p>}
-      {level==="finance" && <p>Includes transactions, Stripe review, the treasurer’s workspace and publishing CPA reports.</p>}
+
       <button className={action} disabled={board===p.board && role===a.role && next.finance===a.finance}
         onClick={()=>save("/api/admin/promote","POST",next,"Save for "+p.name+" ("+(a.login||p.email)+")?\nBoard service · "+(board?"Yes":"No")+"\nAccess · "+access({...a,...next,id:a.id})+"\nThis changes the shared record immediately.")}>Review changes</button>
     </fieldset>}
@@ -80,7 +106,7 @@ export default function People({rows,admin,initial}){
   const filters={"Everyone":()=>true,"Active members":active,"Board":p=>p.board,"Active volunteers":volunteer,
     "Inactive volunteers":p=>!volunteer(p)&&p.volunteers.some(v=>v.status==="inactive"),
     "Docents":p=>p.volunteers.some(v=>v.docent),"Donor circles":p=>!!donors[p.donor],
-    "Unlinked volunteers":p=>!p.id,...(admin?{"Administrators":p=>p.account?.role==="admin","Financial access":p=>p.account?.finance||p.account?.role==="admin"}:{})};
+    "Unlinked volunteers":p=>!p.id,...(admin?{"Login setup":p=>!!p.account?.setup || p.account?.missing,"Administrators":p=>p.account?.role==="admin","Financial access":p=>p.account?.finance||p.account?.role==="admin"}:{})};
   const matches=rows.filter(p=>filters[filter](p) && [p.name,p.email,donors[p.donor],p.account?.login].join(" ").toLowerCase().includes(search.toLowerCase().trim()));
   const key=p=>p.id || "v-"+p.volunteers[0].id;
   if(selected)matches.sort((a,b)=>Number(key(b)===selected)-Number(key(a)===selected));

@@ -37,7 +37,7 @@ export default function LoginSection() {
     } else {
       setStatus("idle");
       const role = data?.user?.app_metadata?.role;
-      router.push(role === 'admin' ? '/admin/dashboard' : '/member/dashboard');
+      router.push((role === 'admin' || role === 'board_member') ? '/admin/dashboard' : '/member/dashboard');
       router.refresh();
     }
   }
@@ -243,3 +243,4 @@ export default function LoginSection() {
     </section>
   );
 }
+

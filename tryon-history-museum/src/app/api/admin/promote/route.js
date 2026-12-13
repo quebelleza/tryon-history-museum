@@ -27,6 +27,9 @@ export async function POST(request) {
   if (body.expected.updated !== data.user.updated_at) return fail("Account changed. Refresh and review.",409);
   const change = accessChange(meta,body,user.id === m.auth_user_id);
   if (!change) return fail("Check the selected permissions. You cannot change your own access.");
+  if (change.role!=="member" && (!data.user.last_sign_in_at || !data.user.email_confirmed_at) &&
+      (change.role!==meta.role || (change.thm_finance && !meta.thm_finance)))
+    return fail("Wait for the first verified sign-in before granting access.",409);
   const saved = await db.auth.admin.updateUserById(m.auth_user_id,{app_metadata:change});
   if (saved.error) return fail("Could not update permissions.",500);
   return NextResponse.json({success:true});

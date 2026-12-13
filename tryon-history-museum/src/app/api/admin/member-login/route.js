@@ -1,0 +1,41 @@
+import { NextResponse } from "next/server";
+import { Resend } from "resend";
+import { verifyAdmin } from "@/lib/supabase/adminAuth";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { people } from "@/lib/people";
+
+const fail=(error,status=409)=>NextResponse.json({error},{status});
+export async function POST(request) {
+  const viewer=await verifyAdmin();
+  if(!viewer.isAdmin || request.headers.get("x-thm-access")!=="1") return fail("Administrator access required.",403);
+  const body=await request.json().catch(()=>null);
+  if(!body?.id) return fail("Choose a member.",400);
+  const db=createAdminClient();
+  const row=(await people(db,true)).find(r=>r.member?.id===body.id);
+  const opt=row?.setup;
+  if(!opt?.action || body.action!==opt.action || body.email!==opt.email || body.target!== (opt.id || null) ||
+    body.role!== (opt.role || null)) return fail("The record has changed. Refresh before continuing.");
+  const m=row.member;
+  if(opt.action==="link"){
+    const {data,error}=await db.from("members").update({auth_user_id:opt.id})
+      .eq("id",m.id).eq("email",m.email).is("auth_user_id",null).select("id").single();
+    if(error || !data)return fail("Could not link this login. Refresh and review the record.");
+    return NextResponse.json({message:"Login linked. Open the record again to review access."});
+  }
+  const host=process.env.VERCEL_ENV==="production" ? "www.tryonhistorymuseum.org" : process.env.VERCEL_BRANCH_URL || process.env.VERCEL_URL;
+  if(!process.env.RESEND_API_KEY || !host || !/^[a-z0-9.-]+$/i.test(host))
+    return fail("Email setup is unavailable on this deployment.",503);
+  const type=opt.action==="invite"?"invite":"recovery";
+  const {data,error}=await db.auth.admin.generateLink({type,email:opt.email});
+  const token=data?.properties?.hashed_token;
+  if(error || !token || !data?.user?.id || (opt.id && data.user.id!==opt.id))
+    return fail("Could not prepare an invitation. Refresh and check the login.");
+  const url="https://"+host+"/activate#"+type+"="+encodeURIComponent(token);
+  const result=await new Resend(process.env.RESEND_API_KEY).emails.send({
+    from:"Tryon History Museum <info@tryonhistorymuseum.org>",to:opt.email,
+    subject:"Set up your Tryon History Museum login",
+    text:"The museum has invited you to set up your login. Open this one-time link to verify your email and choose a password.\n\n"+url+"\n\nIf you weren’t expecting this invitation, please contact the museum."
+  }).catch(()=>null);
+  if(!result?.data?.id) return fail("Email delivery could not be confirmed. Refresh before retrying.",502);
+  return NextResponse.json({message:"Invitation sent. After the first sign-in, refresh this page to finish linking and review permissions."});
+}

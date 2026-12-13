@@ -39,3 +39,35 @@ export function memberView(row, admin) {
     admin ? key !== "unsubscribe_hash" : basic.has(key)));
   return {...fields, ...(admin ? {record_status:row.member?.status} : {}), status:row.status, service:row.service};
 }
+
+// Never join by name. A match is a proposal for an administrator to review.
+export function loginOptions(members, users) {
+  const norm = email => (email || "").trim().toLowerCase();
+  const counts = new Map(), byEmail = new Map(), taken = new Set();
+  for (const m of members) {
+    const email = norm(m.email);
+    counts.set(email, (counts.get(email) || 0)+1);
+    if (m.auth_user_id) taken.add(m.auth_user_id);
+  }
+  for (const user of users) {
+    const email = norm(user.email);
+    byEmail.set(email, byEmail.has(email) ? null : user);
+  }
+  return m => {
+    const email = norm(m.email);
+    if (!email) return {error:"Add an email to the member record first."};
+    if (counts.get(email)!==1) return {error:"Multiple members share this email. Review their records first."};
+    if (m.auth_user_id && byEmail.get(email)?.id!==m.auth_user_id)
+      return {error:"The login email differs from the member record. Check the address before sending an invitation."};
+    if (!byEmail.has(email)) return {action:"invite",email};
+    const u = byEmail.get(email);
+    if (!u || (taken.has(u.id) && m.auth_user_id!==u.id))
+      return {error:"This login is shared or already linked to another record. Review the records first."};
+    if (!u.email_confirmed_at || !u.last_sign_in_at) {
+      if (["admin","board_member"].includes(u.app_metadata?.role))
+        return {error:"This email already has dashboard access. Ask the account holder to sign in before linking."};
+      return {action:"resend",email,id:u.id};
+    }
+    return {action:"link",email,id:u.id,role:u.app_metadata?.role || "member"};
+  };
+}

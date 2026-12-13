@@ -10,11 +10,11 @@ export default async function Page({searchParams}) {
   if (!viewer.hasAdminAccess) redirect("/");
   let rows;
   try {
-    rows = await people(createAdminClient());
+    rows = await people(createAdminClient(),viewer.isAdmin);
   } catch {
     return <p role="alert" className="p-10">We couldn’t verify the directory. Refresh before making any changes.</p>;
   }
-  const contacts = rows.map(({member:m,board,user,status,service,volunteers})=>{
+  const contacts = rows.map(({member:m,board,user,setup,status,service,volunteers})=>{
     const meta = user?.app_metadata || {};
     return {
       id:m?.id || null, name:m ? [m.first_name,m.last_name].filter(Boolean).join(" ") : volunteers[0].full_name,
@@ -22,7 +22,7 @@ export default async function Page({searchParams}) {
       donor:m?.donor_class || m?.donor_level || "none",
       volunteers:volunteers.map(v=>({id:v.id,status:v.status,docent:v.volunteer_areas?.includes("docent") || false})),
       ...(viewer.isAdmin && m ? {account:{
-        id:user?.id || null, updated:user?.updated_at || null, login:user?.email || "",
+        setup:setup || null, id:user?.id || null, updated:user?.updated_at || null, login:user?.email || "",
         missing:Boolean(m.auth_user_id && !user), self:viewer.user.id===user?.id,
         role:meta.role || "member", finance:meta.role==="board_member" && meta.thm_finance===true
       }} : {})

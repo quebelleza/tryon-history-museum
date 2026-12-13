@@ -40,3 +40,20 @@ test("Prevent self demotion and remove financial permission on exit",()=>{
   assert.equal(accessChange({}, {...target,role:"board_member"},false),null);
   assert.equal(accessChange({role:"board_member",thm_finance:true},target,false).thm_finance,false);
 });
+
+import {loginOptions} from "../src/lib/peopleRules.mjs";
+const person={id:"1",email:"Example@museum.test"};
+const login={email:"example@museum.test",id:"a",email_confirmed_at:"2026-01-01",last_sign_in_at:"2026-01-01"};
+test("Only propose a verified unique match, never create a second user",()=>{
+  assert.equal(loginOptions([person],[])(person).action,"invite");
+  assert.equal(loginOptions([person],[login])(person).action,"link");
+  assert.equal(loginOptions([person],[{...login,last_sign_in_at:null}])(person).action,"resend");
+  assert.equal(loginOptions([person],[{...login,email_confirmed_at:null}])(person).action,"resend");
+  assert.equal(loginOptions([person],[{...login,last_sign_in_at:null,app_metadata:{role:"admin"}}])(person).action,undefined);
+});
+test("Hold ambiguous or already assigned logins for review",()=>{
+  for(const other of [{id:"2",email:login.email},{id:"2",auth_user_id:"a"}])
+    assert.ok(loginOptions([person,other],[login])(person).error);
+  assert.ok(loginOptions([person],[login,login])(person).error);
+  assert.ok(loginOptions([],[])({}).error);
+});
