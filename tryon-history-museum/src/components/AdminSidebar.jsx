@@ -57,7 +57,7 @@ const navSections = [
       { label: "Treasurer’s Workspace", href: "/admin/treasurer", icon: CalendarClock, adminOnly: true },
       { label: "Transactions", href: "/admin/finances", icon: Receipt, adminOnly: true },
       { label: "Stripe Review", href: "/admin/stripe-review", icon: CreditCard, adminOnly: true },
-      { label: "Import Reports", href: "/admin/report-import", icon: FileUp, adminOnly: true },
+      { label: "Financial Reports", href: "/admin/report-import", icon: FileUp, adminOnly: true },
     ],
   },
   {

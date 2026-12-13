@@ -4,6 +4,7 @@ import {useRouter} from "next/navigation";
 const usd=v=>(v/100).toLocaleString("en-US",{style:"currency",currency:"USD"});
 export default function Upload(){
   const router=useRouter();
+  const [open,setOpen]=useState(false);
   const [files,choose]=useState([]),[preview,setPreview]=useState(null);
   const [busy,setBusy]=useState(false),[message,say]=useState("");
   function select(list){
@@ -19,13 +20,23 @@ export default function Upload(){
       const res=await fetch("/api/admin/cpa",{method:"POST",body:data,headers:{"x-thm-import":"1"}});
       const response=await res.json();
       if(!res.ok){say(response.error);setPreview(null);}
-      else if(response.published){select([]);say("Published to Financial Overview. The original PDFs are archived below.");router.refresh();}
+      else if(response.published){setOpen(false);choose([]);setPreview(null);say("Published to Financial Overview. The original PDFs are archived below.");router.refresh();}
       else setPreview(response);
     }catch{say("Connection interrupted. Check Financial Overview before retrying.");setPreview(null);}
     finally{setBusy(false);}
   }
   const months=preview?.report.months,last=months?.at(-1);
-  return <section className="bg-[#FFFDF9] p-6 space-y-5">
+  return <>
+    <div className="flex flex-wrap items-center gap-4">
+      <button type="button" aria-expanded={open} aria-controls="report-upload" disabled={busy}
+        onClick={()=>{select([]);setOpen(!open);}}
+        className={open?"px-5 py-3 border border-[#73342B] text-[#73342B]":"px-5 py-3 text-white bg-[#73342B]"}>
+        {open?"Cancel import":"+ Import new reports"}
+      </button>
+      {!open && <p role="status">{message}</p>}
+    </div>
+    <div id="report-upload" hidden={!open}>
+    {open && <section className="bg-[#FFFDF9] p-6 space-y-5">
     <h2 className="font-display text-2xl">1. Choose the three original PDFs</h2>
     <p>Financial statements, profit and loss by month, and balance sheet by month. Use the same closing month for all three.</p>
     <div onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();select(e.dataTransfer.files);}}
@@ -51,5 +62,7 @@ export default function Upload(){
     <button onClick={submit} disabled={busy||files.length!==3} className="bg-[#7B2D26] text-white px-5 py-3 disabled:opacity-50">
       {busy?"Please wait…":preview?"Approve & publish to board":"Review figures"}</button>
     <p role="status">{message}</p>
-  </section>;
+  </section>}
+    </div>
+  </>;
 }
