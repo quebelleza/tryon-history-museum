@@ -6,8 +6,8 @@ import {revalidatePath} from "next/cache";
 export const dynamic="force-dynamic";
 function error(message,status=400){return Response.json({error:message},{status});}
 export async function POST(request){
-  const {user,isAdmin}=await verifyAdmin();
-  if(!isAdmin || request.headers.get("x-thm-import")!=="1")return error("Administrator access required.",403);
+  const {user,canFinance}=await verifyAdmin();
+  if(!canFinance || request.headers.get("x-thm-import")!=="1")return error("Financial access required.",403);
   if(+request.headers.get("content-length")>4200000)return error("Choose PDFs under 4 MB combined.");
   let inputs,form;
   try{
@@ -36,7 +36,7 @@ export async function POST(request){
 }
 
 export async function GET(request){
-  if(!(await verifyAdmin()).isAdmin)return error("Administrator access required.",403);
+  if(!(await verifyAdmin()).canFinance)return error("Financial access required.",403);
   const params=new URL(request.url).searchParams;
   const period=params.get("period"),slot=params.get("file"),id=params.get("id");
   try{

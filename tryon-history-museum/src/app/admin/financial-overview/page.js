@@ -34,13 +34,13 @@ function Breakdown({title,items,total,color,details}){
 }
 
 export default async function Page({searchParams}){
-  const {hasAdminAccess,isAdmin}=await verifyAdmin();
+  const {hasAdminAccess,canFinance}=await verifyAdmin();
   if(!hasAdminAccess)redirect("/admin/dashboard");
   const store=await reportStore().catch(()=>null);
   const {report,years,folder,lines,partial}=store?await latest(store,searchParams.year).catch(()=>({})):{};
   if(!report)return <main className="p-10"><h1 className="font-display text-4xl">Financial overview</h1>
     {partial?.length?<AdditionalReports rows={partial}/>:<p className="my-5">No statement available for this selection.</p>}
-    {isAdmin && <Link href="/admin/report-import">Import reports →</Link>}</main>;
+    {canFinance && <Link href="/admin/report-import">Import reports →</Link>}</main>;
   const {year,months}=report;
   const index=months[Number(searchParams.m)-1]?Number(searchParams.m)-1:months.length-1;
   const [prior,details]=await Promise.all([
@@ -98,7 +98,7 @@ export default async function Page({searchParams}){
     </div>
     {!details&&<p className="screen-only">Expense account details could not be verified. Published totals are unchanged.</p>}
     <p className="text-sm text-stone-600">Source · CPA statements through {monthName(months.length-1)} {year}. Website receipts are tracked separately and never added again.</p>
-    {isAdmin&&<Link className="screen-only block underline text-[#73342B]" href="/admin/treasurer#questions">Review outstanding CPA questions →</Link>}
+    {canFinance&&<Link className="screen-only block underline text-[#73342B]" href="/admin/treasurer#questions">Review outstanding CPA questions →</Link>}
     <details className="screen-only"><summary className="cursor-pointer">Month by month · {year}</summary>
       <div className="overflow-auto"><table className="w-full text-right bg-white"><thead><tr>{["Month","Income","Expenses","Surplus / shortfall"].map(k=><th className="p-3" key={k}>{k}</th>)}</tr></thead>
       <tbody>{months.map((m,i)=><tr key={i} className="border-t"><th className="p-3">{monthName(i)}</th>{[m.income,m.expenses,m.income-m.expenses].map((v,k)=><td className="p-3" key={k}>{money(v)}</td>)}</tr>)}</tbody></table></div>

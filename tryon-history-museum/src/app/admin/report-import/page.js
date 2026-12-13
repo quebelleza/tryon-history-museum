@@ -10,7 +10,7 @@ function displayPeriod(period){
 }
 
 export default async function Page(){
-  if(!(await verifyAdmin()).isAdmin)redirect("/admin/dashboard");
+  if(!(await verifyAdmin()).canFinance)redirect("/admin/dashboard");
   const archive=await reportStore().then(async s=>{
     const index=await currentIndex(s);
     if(!index)return s.list("",{limit:1000,sortBy:{column:"name",order:"desc"}});
@@ -20,7 +20,7 @@ export default async function Page(){
   const periods=(archive?.data||[]).map(f=>f.name).filter(n=>/^\d{4}-(0[1-9]|1[0-2])\.json$/.test(n)).map(n=>n.slice(0,7));
   return <main className="p-6 lg:p-10 max-w-[1440px] space-y-6">
     <header>
-      <p className="text-xs uppercase tracking-widest text-[#73342B]">Administrators only</p>
+      <p className="text-xs uppercase tracking-widest text-[#73342B]">Financial access required</p>
       <h1 className="font-display text-4xl mt-2">Financial reports</h1>
     </header>
     <Upload/>

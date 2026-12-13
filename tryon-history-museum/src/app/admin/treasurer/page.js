@@ -20,14 +20,14 @@ async function loadWorkspace(store){
 }
 async function setup(){
   "use server";
-  if(!(await verifyAdmin()).isAdmin)redirect("/admin/dashboard");
+  if(!(await verifyAdmin()).canFinance)redirect("/admin/dashboard");
   try{await reportStore(true);}catch{redirect(path+"?message=failed");}
   revalidatePath(path);
 }
 async function save(form){
   "use server";
-  const {user,isAdmin}=await verifyAdmin();
-  if(!isAdmin)redirect("/admin/dashboard");
+  const {user,canFinance}=await verifyAdmin();
+  if(!canFinance)redirect("/admin/dashboard");
   const input=Object.fromEntries(form);
   let message="failed";
   try{
@@ -53,7 +53,7 @@ function Field({label,name,type="text",value}){
   return <label className="block">{label}<input className="block w-full p-2 border bg-white" required name={name} type={type} defaultValue={value} maxLength={120} step={type==="number"?"0.01":undefined} min={type==="number"?0:undefined}/></label>;
 }
 export default async function Treasurer({searchParams}){
-  if(!(await verifyAdmin()).isAdmin)redirect("/admin/dashboard");
+  if(!(await verifyAdmin()).canFinance)redirect("/admin/dashboard");
   const today=new Date().toLocaleDateString("sv-SE",{timeZone:"America/New_York"});
   const month=/^20\d\d-(0[1-9]|1[0-2])$/.test(searchParams.month)?searchParams.month:today.slice(0,7);
   const state=await reportStore().then(loadWorkspace).catch(()=>null);

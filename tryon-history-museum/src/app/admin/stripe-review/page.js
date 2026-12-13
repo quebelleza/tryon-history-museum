@@ -6,7 +6,7 @@ import {readCharges} from "@/lib/stripeReview.mjs";
 
 const usd = v=>Number.isInteger(v)?(v/100).toLocaleString("en-US",{style:"currency",currency:"USD"}):"—";
 export default async function Page({searchParams}) {
-  if (!(await verifyAdmin()).isAdmin) redirect("/admin/dashboard");
+  if (!(await verifyAdmin()).canFinance) redirect("/admin/dashboard");
   const now = new Date().toISOString().slice(0,7);
   const month = /^20\d\d-(0[1-9]|1[0-2])$/.test(searchParams.month) ? searchParams.month : now;
   const start = new Date(month+"-01T00:00:00Z");
@@ -32,3 +32,4 @@ export default async function Page({searchParams}) {
     <p>Charge review only. Unmatched website rows use the website creation month (UTC). A match does not verify a payout, bank deposit or QuickBooks entry. Square and QuickBooks are disconnected.</p>
   </main>;
 }
+

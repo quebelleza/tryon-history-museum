@@ -1,3 +1,4 @@
+import { memberRows } from "@/lib/people";
 import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -20,18 +21,11 @@ function membershipState(status) {
 }
 
 export async function GET() {
-  const { hasAdminAccess } = await verifyAdmin();
+  const { hasAdminAccess, isAdmin } = await verifyAdmin();
   if (!hasAdminAccess)
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
 
-  const { data: members, error } = await createAdminClient()
-    .from("members")
-    .select("*")
-    .order("last_name", { ascending: true });
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  const rows = members || [];
+  const rows = (await memberRows(createAdminClient(),isAdmin)).sort((a,b)=>String(a.last_name).localeCompare(String(b.last_name)));
   const columns = [
     "membership_state",
     ...Object.keys(rows[0] || {}).filter((k) => !EXCLUDED.has(k)),
@@ -55,3 +49,4 @@ export async function GET() {
     },
   });
 }
+

@@ -156,7 +156,7 @@ export default function AdminDashboardSection({ children }) {
     );
   }
 
-  const { membership, needsAttention, docent, upNext, activity, entries, finance, isAdmin } = data;
+  const { membership, needsAttention, docent, upNext, activity, entries, finance, canFinance } = data;
   const txHref = finance
     ? `/admin/finances?from=${finance.period.from}&to=${finance.period.to}&source=website&status=all`
     : "#";
@@ -189,7 +189,7 @@ export default function AdminDashboardSection({ children }) {
 
       {children}
       {/* Online memberships & donations — admins only, matching the Finances gate */}
-      {isAdmin && finance && (
+      {canFinance && finance && (
         <div className="mb-6" style={{ ...PANEL, borderColor: "rgba(123,45,38,0.2)" }}>
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4" style={{ background: DEEP_RED }}>
             <div className="font-display text-xl" style={{ color: "#FFFDF9" }}>

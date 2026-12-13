@@ -35,10 +35,11 @@ const navSections = [
     ],
   },
   {
-    label: "Membership",
+    label: "People",
     items: [
+      { label: "People & Permissions", href: "/admin/people", icon: Users },
       { label: "All Members", href: "/admin/members", icon: Users },
-      { label: "Add Member", href: "/admin/members/new", icon: UserPlus },
+      { label: "Add Member", href: "/admin/members/new", icon: UserPlus, adminOnly:true },
       { label: "Patron Management", href: "/admin/patrons", icon: Gem },
     ],
   },
@@ -54,10 +55,10 @@ const navSections = [
     label: "Financial",
     items: [
       { label: "Financial Overview", href: "/admin/financial-overview", icon: Landmark },
-      { label: "Treasurer’s Workspace", href: "/admin/treasurer", icon: CalendarClock, adminOnly: true },
-      { label: "Transactions", href: "/admin/finances", icon: Receipt, adminOnly: true },
-      { label: "Stripe Review", href: "/admin/stripe-review", icon: CreditCard, adminOnly: true },
-      { label: "Financial Reports", href: "/admin/report-import", icon: FileUp, adminOnly: true },
+      { label: "Treasurer’s Workspace", href: "/admin/treasurer", icon: CalendarClock, financial: true },
+      { label: "Transactions", href: "/admin/finances", icon: Receipt, financial: true },
+      { label: "Stripe Review", href: "/admin/stripe-review", icon: CreditCard, financial: true },
+      { label: "Financial Reports", href: "/admin/report-import", icon: FileUp, financial: true },
     ],
   },
   {
@@ -69,7 +70,7 @@ const navSections = [
   },
 ];
 
-export default function AdminSidebar({ role }) {
+export default function AdminSidebar({ role, canFinance }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -134,25 +135,25 @@ export default function AdminSidebar({ role }) {
       );
     }
 
-    const restricted = item.adminOnly && role !== "admin";
+    const restricted = (item.financial && !canFinance) || (item.adminOnly && role !== "admin");
     const inner = (
       <>
         <Icon size={17} strokeWidth={1.8} />
         <span className="font-body text-[15px] font-medium flex-1">{item.label}</span>
-        {item.adminOnly && <Lock size={14} aria-label="Administrator access required" />}
+        {(item.financial || item.adminOnly) && <Lock size={14} aria-label="Additional access required" />}
       </>
     );
     const cls =
       "flex items-center gap-3 no-underline px-3 py-3 rounded-md transition-colors duration-150 hover:bg-[rgba(250,247,244,0.06)] focus-visible:outline focus-visible:outline-2";
 
     if (restricted) return <div key={item.label} className={cls} style={itemStyle(false)}
-      title="Administrator access required" aria-disabled="true">{inner}</div>;
+      title="Additional access required" aria-disabled="true">{inner}</div>;
     return item.external ? (
       <a key={item.label} href={item.href} target="_blank" rel="noreferrer" className={cls} style={itemStyle(false)}>
         {inner}
       </a>
     ) : (
-      <Link onClick={() => setOpen(false)} prefetch={item.adminOnly ? false : undefined} key={item.label} href={item.href} className={cls} style={itemStyle(isActive)}>
+      <Link onClick={() => setOpen(false)} prefetch={item.financial ? false : undefined} key={item.label} href={item.href} className={cls} style={itemStyle(isActive)}>
         {inner}
       </Link>
     );

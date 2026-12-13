@@ -1,3 +1,4 @@
+import { people } from "@/lib/people";
 import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -67,7 +68,7 @@ function nextShifts(today, count = 6) {
 }
 
 export async function GET(request) {
-  const { hasAdminAccess, isAdmin } = await verifyAdmin();
+  const { hasAdminAccess, canFinance } = await verifyAdmin();
   if (!hasAdminAccess)
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
 
@@ -76,18 +77,17 @@ export async function GET(request) {
   const today = etToday();
   const period = periodRange(searchParams.get("period"), today);
 
-  const [statusRows, expSoon, expiredDue, pendingCount, entriesRes] = await Promise.all([
-    supabase.from("members").select("status"),
-    supabase.from("members").select("renewal_due_date").eq("status", "expiring_soon").order("renewal_due_date", { ascending: true }).limit(1),
-    supabase.from("members").select("renewal_due_date").eq("status", "expired").order("renewal_due_date", { ascending: true }).limit(1),
-    supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "pending"),
+  const [directory, entriesRes] = await Promise.all([
+    people(supabase),
     supabase.from("admin_dashboard_entries").select("kind, title, detail, entry_date, entry_time, url"),
   ]);
 
+  const rows=directory.filter(r=>r.member || r.service).map(r=>({status:r.status,renewal_due_date:r.member?.renewal_due_date}));
+  const nearest = status => rows.filter(m=>m.status===status).map(m=>m.renewal_due_date).filter(Boolean).sort()[0] || null;
   const byStatus = {};
-  for (const r of statusRows.data || []) byStatus[r.status] = (byStatus[r.status] || 0) + 1;
+  for (const r of rows) byStatus[r.status] = (byStatus[r.status] || 0) + 1;
   const membership = {
-    total: (statusRows.data || []).length,
+    total: (rows).length,
     active: byStatus.active || 0,
     expiring_soon: byStatus.expiring_soon || 0,
     expired: byStatus.expired || 0,
@@ -97,9 +97,9 @@ export async function GET(request) {
   // Actionable queues ordered by nearest deadline (renewal_due_date is
   // authoritative). pending has no deadline so it sorts last.
   const needsAttention = [
-    { key: "expired", label: "expired memberships", count: membership.expired, due: expiredDue.data?.[0]?.renewal_due_date || null, href: "/admin/members?status=expired", link: "View list" },
-    { key: "expiring_soon", label: "memberships expiring soon", count: membership.expiring_soon, due: expSoon.data?.[0]?.renewal_due_date || null, href: "/admin/members?status=expiring_soon", link: "Review renewals" },
-    { key: "pending", label: "memberships pending", count: pendingCount.count || 0, due: null, href: "/admin/members?status=pending", link: "View list" },
+    { key: "expired", label: "expired memberships", count: membership.expired, due: nearest("expired"), href: "/admin/members?status=expired", link: "View list" },
+    { key: "expiring_soon", label: "memberships expiring soon", count: membership.expiring_soon, due: nearest("expiring_soon"), href: "/admin/members?status=expiring_soon", link: "Review renewals" },
+    { key: "pending", label: "memberships pending", count: membership.pending, due: null, href: "/admin/members?status=pending", link: "View list" },
   ]
     .filter((i) => i.count > 0)
     .sort((a, b) => (a.due || "9999") < (b.due || "9999") ? -1 : 1);
@@ -181,7 +181,7 @@ export async function GET(request) {
 
   // Financial snapshot — admin only, matching the Finances page gate.
   let finance = null;
-  if (isAdmin) {
+  if (canFinance) {
     const { data: payments } = await supabase
       .from("membership_payments")
       .select("payment_type, membership_fee, additional_donation, amount, payment_date, status")
@@ -231,7 +231,7 @@ export async function GET(request) {
   // only) online payments — merged chronologically, top 5.
   const [recentMembers, recentPayments, recentVolunteers] = await Promise.all([
     supabase.from("members").select("first_name, last_name, created_at").order("created_at", { ascending: false }).limit(5),
-    isAdmin
+    canFinance
       ? supabase.from("membership_payments").select("donor_name, amount, payment_type, created_at").eq("source", "website").eq("status", "completed").order("created_at", { ascending: false }).limit(5)
       : Promise.resolve({ data: [] }),
     supabase.from("volunteers").select("full_name, created_at").order("created_at", { ascending: false }).limit(5),
@@ -275,9 +275,10 @@ export async function GET(request) {
       calendarSyncedAt: getCalendarSyncedAt() ? new Date(getCalendarSyncedAt()).toISOString() : null,
       entries: { community_impact: entries.community_impact || null },
       finance,
-      isAdmin,
+      canFinance,
       ...(searchParams.get("caldebug") ? { calDebug: { calError, env: calendarEnvStatus(request.headers.get("x-vercel-oidc-token")) } } : {}),
     },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
+
