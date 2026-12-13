@@ -65,7 +65,7 @@ function tierLabel(tier) {
   return tier.charAt(0).toUpperCase() + tier.slice(1);
 }
 
-export default function MemberDashboardSection() {
+export default function MemberDashboardSection({service,viewerId}) {
   const router = useRouter();
   const [member, setMember] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -100,7 +100,7 @@ export default function MemberDashboardSection() {
         error: authError,
       } = await supabase.auth.getUser();
 
-      if (authError || !user) {
+      if (authError || !user || user.id!==viewerId) {
         router.push("/login");
         return;
       }
@@ -119,7 +119,7 @@ export default function MemberDashboardSection() {
         return;
       }
 
-      setMember(data);
+      setMember(service?{...data,status:"active"}:data);
       setProfileForm({
         first_name: data.first_name || "",
         last_name: data.last_name || "",
@@ -139,7 +139,7 @@ export default function MemberDashboardSection() {
     }
 
     loadMember();
-  }, [router]);
+  }, [router,service,viewerId]);
 
   useEffect(() => {
     if (activeTab === "transactions" && member) loadTransactions();
@@ -464,7 +464,7 @@ export default function MemberDashboardSection() {
     );
   }
 
-  const stat = statusLabel(member);
+  const stat = service ? {text:"Active",color:"#2D6A4F"} : statusLabel(member);
   const credBadge = getCredentialBadge(userRole, member?.member_type);
   const hasAdminAccess = userRole === "admin" || userRole === "board_member";
 
@@ -612,10 +612,10 @@ export default function MemberDashboardSection() {
                         className="font-body text-[10px] uppercase mb-1"
                         style={{ letterSpacing: "0.2em", color: "rgba(250,247,244,0.45)" }}
                       >
-                        Active Through
+                        {service?"Membership basis":"Active Through"}
                       </div>
                       <div className="font-display text-lg font-semibold text-white">
-                        {formatDate(member.renewal_due_date)}
+                        {service?service+" service":formatDate(member.renewal_due_date)}
                       </div>
                     </div>
                   </div>
@@ -703,10 +703,10 @@ export default function MemberDashboardSection() {
                       className="font-body text-[10px] uppercase mb-1"
                       style={{ letterSpacing: "0.2em", color: MUTED_RED }}
                     >
-                      Valid Through
+                      {service?"Membership basis":"Valid Through"}
                     </div>
                     <div className="font-display text-xl font-semibold" style={{ color: WARM_BLACK }}>
-                      {formatDate(member.renewal_due_date)}
+                      {service?service+" service":formatDate(member.renewal_due_date)}
                     </div>
                   </div>
                   <div>
@@ -757,7 +757,7 @@ export default function MemberDashboardSection() {
                     >
                       Membership
                     </div>
-                    {(() => {
+                    {service ? <p>Your membership stays active while you serve. No payment is due.</p> : (() => {
                       const rd = member.renewal_due_date;
                       const days = rd
                         ? Math.floor((new Date(rd + "T12:00:00") - new Date()) / 86400000)
@@ -1298,3 +1298,4 @@ export default function MemberDashboardSection() {
     </>
   );
 }
+

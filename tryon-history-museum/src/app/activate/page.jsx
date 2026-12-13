@@ -16,7 +16,11 @@ export default function Activate(){
       if(existing?.session) {setState("signed-in");return;}
       const {data,error}=await client.auth.verifyOtp({type,token_hash});
       if(error || !data?.session) throw new Error();
-      window.location.replace("/member/set-password");
+      const link=await fetch("/api/member/activate",{
+        method:"POST",headers:{"Content-Type":"application/json","x-thm-activate":"1"},
+        body:JSON.stringify({memberId:params.get("memberId"),proof:params.get("proof"),token:token_hash})
+      }).catch(()=>null);
+      window.location.replace("/member/set-password"+(link?.ok?"":"?link=review"));
     }catch{setState("expired");}
   }
   return <main className="max-w-xl mx-auto my-24 p-8 bg-[#fffdf9] border-t-4 border-[#ba9f58] font-body">

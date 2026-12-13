@@ -1,3 +1,4 @@
+import {invitationProof} from "@/lib/invitedMember.mjs";
 import {holdReason,inAudience} from "@/lib/invitations.mjs";
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
@@ -38,12 +39,13 @@ export async function POST(request) {
   const token=data?.properties?.hashed_token;
   if(error || !token || !data?.user?.id || (opt.id && data.user.id!==opt.id))
     return fail("Could not prepare an invitation. Refresh and check the login.");
-  const url="https://"+host+"/activate#"+type+"="+encodeURIComponent(token);
+  const proof=invitationProof(m.id,data.user.id,opt.email,token);
+  const url="https://"+host+"/activate#"+new URLSearchParams({[type]:token,memberId:String(m.id),proof});
   const result=await new Resend(process.env.RESEND_API_KEY).emails.send({
     from:"Tryon History Museum <info@tryonhistorymuseum.org>",to:opt.email,
     subject:"Set up your Tryon History Museum login",
     text:"The museum has invited you to set up your login. Open this one-time link to verify your email and choose a password.\n\n"+url+"\n\nIf you weren’t expecting this invitation, please contact the museum."
   }).catch(()=>null);
   if(!result?.data?.id) return fail("Email delivery could not be confirmed. Refresh before retrying.",502);
-  return NextResponse.json({message:"Invitation sent. After the first sign-in, refresh this page to finish linking and review permissions."});
+  return NextResponse.json({message:"Invitation sent. After email verification, refresh to review the linked account and permissions."});
 }

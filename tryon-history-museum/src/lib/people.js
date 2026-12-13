@@ -10,16 +10,20 @@ async function readPages(load) {
   }
 }
 
+export function listAccounts(db){
+  return readPages(async i => {
+    const {data,error} = await db.auth.admin.listUsers({page:i+1,perPage:200});
+    return {data:data?.users,error};
+  });
+}
+
 export async function people(db, includeOptions=false) {
   const table = (name, fields) => readPages(i => db.from(name).select(fields)
     .order("id").range(i*200,i*200+199));
   const [members, volunteers, users] = await Promise.all([
     table("members","*"),
     table("volunteers","id,member_id,full_name,email,status,volunteer_areas"),
-    readPages(async i => {
-      const {data,error} = await db.auth.admin.listUsers({page:i+1,perPage:200});
-      return {data:data?.users,error};
-    })
+    listAccounts(db)
   ]);
   const rows = directory(members,volunteers,users);
   if (includeOptions) {

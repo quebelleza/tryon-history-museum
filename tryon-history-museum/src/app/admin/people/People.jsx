@@ -110,6 +110,7 @@ export default function People({rows,admin,initial,live}){
       {admin && <details className="relative">
         <summary className="cursor-pointer py-3 px-2 text-[#73342b] font-semibold">More actions</summary>
         <div className="absolute right-0 z-10 w-56 bg-white border shadow p-4">
+          <Link className={link+" block mb-4"} href="/admin/people/review" prefetch={false}>Review dashboard access</Link>
           <Link className={link} href="/admin/people?task=invitations">Invite a group</Link>
         </div>
       </details>}

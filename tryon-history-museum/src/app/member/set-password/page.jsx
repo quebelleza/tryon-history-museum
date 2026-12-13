@@ -52,6 +52,10 @@ export default function SetPasswordPage() {
       setErrorMsg("Could not set your password. The link may have expired — request a new one below.");
     } else {
       setStatus("success");
+      if(new URLSearchParams(window.location.search).get("link")==="review") {
+        setStatus("review");
+        return;
+      }
       setTimeout(() => router.push("/member/dashboard"), 1500);
     }
   }
@@ -70,6 +74,10 @@ export default function SetPasswordPage() {
     setRequestSent(true);
   }
 
+  if(status==="review")return <main className="mx-auto max-w-xl my-20 p-8">
+    <h1 className="font-display text-3xl mb-4">Your password is saved</h1>
+    <p>We couldn’t confirm your member record. Please contact <a href="mailto:info@tryonhistorymuseum.org" className="underline">info@tryonhistorymuseum.org</a> so we can connect it. You don’t need to register or pay again.</p>
+  </main>;
   return (
     <main id="main-content">
       <Nav />
@@ -260,3 +268,4 @@ export default function SetPasswordPage() {
     </main>
   );
 }
+
