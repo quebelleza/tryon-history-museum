@@ -70,11 +70,11 @@ async function accessToken(cfg) {
 // Returns [{summary, description, date:'YYYY-MM-DD', start, allDay}] for
 // events starting within [timeMinISO, timeMaxISO], or null when unconfigured.
 // singleEvents expands recurring instances; cancelled instances are dropped.
-export async function fetchCalendarEvents(timeMinISO, timeMaxISO, subjectToken, force) {
+export async function fetchCalendarEvents(timeMinISO, timeMaxISO, subjectToken, force, view="overview") {
   const cfg = wifConfig(subjectToken);
   if (!cfg) return null;
   if (
-    !force &&
+    view==="overview" && !force &&
     cache.events &&
     cache.events.at > Date.now() - CACHE_MS &&
     cache.events.min <= timeMinISO &&
@@ -89,17 +89,23 @@ export async function fetchCalendarEvents(timeMinISO, timeMaxISO, subjectToken, 
     singleEvents: "true",
     orderBy: "startTime",
     maxResults: "200",
-    fields: "items(summary,description,status,start,end,location,htmlLink)",
+    fields: "nextPageToken,items(summary,description,status,start,end,location,htmlLink)",
   });
-  const res = await fetch(
-    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?${params}`,
-    { headers: { Authorization: `Bearer ${token}` } }
-  );
-  if (!res.ok)
-    throw new Error(`Google Calendar ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const data = await res.json();
+  const entries=[];
+  do {
+    const res = await fetch(
+      `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CALENDAR_ID)}/events?${params}`,
+      { cache:"no-store", headers: { Authorization: `Bearer ${token}` } }
+    );
+    if (!res.ok)
+      throw new Error(`Google Calendar ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    const data = await res.json();
+    entries.push(...(data.items || []));
+    if (!data.nextPageToken) break;
+    params.set("pageToken",data.nextPageToken);
+  } while (true);
   const seen = new Set();
-  const items = (data.items || [])
+  const items = entries
     .filter((e) => e.status !== "cancelled")
     .map((e) => ({
       summary: e.summary || "",
@@ -118,7 +124,7 @@ export async function fetchCalendarEvents(timeMinISO, timeMaxISO, subjectToken, 
       seen.add(key);
       return true;
     });
-  cache.events = { at: Date.now(), min: timeMinISO, max: timeMaxISO, items };
+  if (view==="overview") cache.events = { at: Date.now(), min: timeMinISO, max: timeMaxISO, items };
   return items;
 }
 
@@ -203,3 +209,4 @@ export function shiftCoverage(eventsOnDate, shiftStart, shiftEnd) {
 export function isDocentEvent(e) {
   return DOCENT_RE.test(e.summary || "") || DOCENT_RE.test(e.description || "");
 }
+

@@ -24,9 +24,6 @@ import { createClient } from "@/lib/supabase/client";
 const WARM_BLACK = "#1A1311";
 const GOLD_ACCENT = "#C4A35A";
 const IVORY = "#FAF7F4";
-const CALENDAR_URL =
-  "https://calendar.google.com/calendar/u/0?cid=aW5mb0B0cnlvbmhpc3RvcnltdXNldW0ub3Jn";
-
 const navSections = [
   {
     label: "Dashboard",
@@ -47,7 +44,7 @@ const navSections = [
     label: "Operations",
     items: [
       { label: "Volunteers", href: "/admin/volunteers", icon: HeartHandshake },
-      { label: "Museum Calendar", href: CALENDAR_URL, icon: CalendarDays, external: true },
+      { label: "Museum Calendar", href: "/admin/calendar", icon: CalendarDays },
       { label: "Docent Schedule", href: "/admin/dashboard#docent-coverage", icon: CalendarClock },
     ],
   },
@@ -154,7 +151,7 @@ export default function AdminSidebar({ role, canFinance, isPrimary }) {
         {inner}
       </a>
     ) : (
-      <Link onClick={() => setOpen(false)} prefetch={item.financial ? false : undefined} key={item.label} href={item.href} className={cls} style={itemStyle(isActive)}>
+      <Link onClick={() => setOpen(false)} prefetch={item.financial || item.href==="/admin/calendar" ? false : undefined} key={item.label} href={item.href} className={cls} style={itemStyle(isActive)}>
         {inner}
       </Link>
     );

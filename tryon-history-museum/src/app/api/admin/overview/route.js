@@ -1,3 +1,4 @@
+import {dayHref} from "@/lib/museumMonth.mjs";
 import { people } from "@/lib/people";
 import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
@@ -159,7 +160,7 @@ export async function GET(request) {
             date: e.date,
             time: e.allDay ? "All day" : e.end ? `${fmtTime(e.start)}–${fmtTime(e.end)}` : fmtTime(e.start),
             location: e.location || null,
-            url: e.htmlLink || null,
+            url: dayHref(e.date),
           })),
       };
 
@@ -270,7 +271,7 @@ export async function GET(request) {
         total: openings.length,
         coverageKnown: Boolean(calEvents),
         scheduleThrough: OPERATING_SCHEDULE.through,
-        calendarHref: "https://calendar.google.com/calendar/u/0?cid=aW5mb0B0cnlvbmhpc3RvcnltdXNldW0ub3Jn",
+        calendarHref: "/admin/calendar",
       },
       upNext,
       activity,
