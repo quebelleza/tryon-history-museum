@@ -50,6 +50,8 @@ export default function AdminVolunteersSection() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
+  const [ready,setReady]=useState(false);
+  useEffect(()=>{setFilterStatus(new URLSearchParams(window.location.search).get("status") || "");setReady(true);},[]);
   const [filterArea, setFilterArea] = useState("");
   const [role, setRole] = useState(null);
 
@@ -70,8 +72,8 @@ export default function AdminVolunteersSection() {
   }
 
   useEffect(() => {
-    loadVolunteers();
-  }, [filterStatus, filterArea]);
+    if(ready) loadVolunteers();
+  }, [ready,filterStatus, filterArea]);
 
   function handleSearch(e) {
     e.preventDefault();
@@ -209,17 +211,17 @@ export default function AdminVolunteersSection() {
             ) : (
               volunteers.map((v) => (
                 <tr
-                  key={v.id}
+                  key={v.member_id || v.id}
                   className="transition-colors hover:bg-[rgba(196,163,90,0.03)]"
                   style={{ borderBottom: "1px solid rgba(123,45,38,0.04)" }}
                 >
                   <td className="px-4 py-3">
                     <Link
-                      href={`/admin/volunteers/${v.id}`}
+                      href={v.board ? "/admin/members/"+v.member_id : "/admin/volunteers/"+v.id}
                       className="font-body text-[13px] font-semibold no-underline hover:underline"
                       style={{ color: WARM_BLACK }}
                     >
-                      {v.full_name}
+                      {v.full_name}{v.board && <span className="block text-xs text-[#73342b]">Board member</span>}
                     </Link>
                   </td>
                   <td className="px-4 py-3 font-body text-[12px]" style={{ color: "rgba(26,19,17,0.6)" }}>
@@ -251,7 +253,7 @@ export default function AdminVolunteersSection() {
                   </td>
                   <td className="px-4 py-3">
                     <select
-                      value={v.status}
+                      disabled={v.board} title={v.board?"Active through board service":undefined} value={v.status}
                       onChange={(e) => handleStatusChange(v.id, e.target.value)}
                       className="font-body text-[11px] uppercase font-semibold px-2 py-1 outline-none cursor-pointer rounded-sm"
                       style={{
@@ -267,7 +269,7 @@ export default function AdminVolunteersSection() {
                     </select>
                   </td>
                   <td className="px-4 py-3 font-body text-[12px] whitespace-nowrap" style={{ color: "rgba(26,19,17,0.5)" }}>
-                    {formatDate(v.created_at)}
+                    {v.created_at ? formatDate(v.created_at) : "—"}
                   </td>
                   <td className="px-4 py-3 font-body text-[12px] text-center" style={{ color: v.member_id ? "#2D6A4F" : "rgba(26,19,17,0.3)" }}>
                     {v.member_id ? "Yes" : "No"}
@@ -281,3 +283,4 @@ export default function AdminVolunteersSection() {
     </div>
   );
 }
+

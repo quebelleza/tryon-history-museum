@@ -37,7 +37,7 @@ const navSections = [
   {
     label: "People",
     items: [
-      { label: "People & Permissions", href: "/admin/people", icon: Users },
+      { primaryOnly:true, label: "People & Permissions", href: "/admin/people", icon: Users },
       { label: "All Members", href: "/admin/members", icon: Users },
       { label: "Add Member", href: "/admin/members/new", icon: UserPlus, adminOnly:true },
       { label: "Patron Management", href: "/admin/patrons", icon: Gem },
@@ -70,7 +70,7 @@ const navSections = [
   },
 ];
 
-export default function AdminSidebar({ role, canFinance }) {
+export default function AdminSidebar({ role, canFinance, isPrimary }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -106,6 +106,7 @@ export default function AdminSidebar({ role, canFinance }) {
   });
 
   const renderItem = (item) => {
+    if (item.primaryOnly && !isPrimary) return null;
     const Icon = item.icon;
     const isActive =
       !item.external &&

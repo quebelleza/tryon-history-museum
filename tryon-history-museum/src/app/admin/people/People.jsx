@@ -35,12 +35,12 @@ function Editor({p,close,live}) {
   return <div className="bg-[#faf6ee] p-5 border-l-4 border-[#b69b53] space-y-5">
     <div className="flex gap-5 flex-wrap">
       {p.id && <Link className={link} href={"/admin/members/"+p.id}>Member record →</Link>}
-      {!p.volunteers.length && a && <Link className={link} href="/admin/volunteers/new">Add volunteer record →</Link>}
+      {!p.volunteers.length && !p.board && a && <Link className={link} href={"/admin/members/"+p.id+"#service"}>Set volunteer status →</Link>}
     </div>
     {p.volunteers.map(v=><div key={v.id} className="flex flex-wrap items-center gap-4">
       <Link className={link} href={"/admin/volunteers/"+v.id}>{v.docent?"Docent":"Volunteer"} record →</Link>
-      <span>Volunteer status · {v.status}</span>
-      {<button disabled={busy} className={link} onClick={()=>{
+      <span>{p.board?"Active through board service":"Volunteer status · "+v.status}</span>
+      {!p.board && <button disabled={busy} className={link} onClick={()=>{
         const status=v.status==="active"?"inactive":"active";
         save("/api/admin/volunteers/"+v.id,"PATCH",{status},"Mark "+p.name+" "+status+" as a volunteer on the shared record? "+(p.board?"Board membership stays active.":"Membership will be recalculated."));
       }}>Mark {v.status==="active"?"inactive":"active"}</button>}
@@ -61,13 +61,13 @@ function Editor({p,close,live}) {
             <option value="member">No dashboard access</option>
             {board && <option value="board_member">Board dashboard and financial overview</option>}
             {board && <option value="finance">Board dashboard and financial tools</option>}
-            <option value="admin">Administrator · full control</option>
+            <option value="admin">Administrator</option>
           </select>
         </label>
-        <p className="mt-2">{role==="admin"?"Full access includes managing people and permissions.":!board?"Select Current board member to see board and financial access options.":level==="finance"?"Includes transactions, Stripe review, the treasurer’s workspace and publishing CPA reports.":level==="board_member"?"Includes the board financial summary. Detailed financial tools stay locked.":"This person can sign in to their own member account."}</p>
+        <p className="mt-2">{role==="admin"?"Only the primary administrator can manage logins and permissions.":!board?"Select Current board member to see board and financial access options.":level==="finance"?"Includes transactions, Stripe review, the treasurer’s workspace and publishing CPA reports.":level==="board_member"?"Includes the board financial summary. Detailed financial tools stay locked.":"This person can sign in to their own member account."}</p>
       </div> : <p>Link a verified login to assign dashboard access.</p>}
-      {a.self && <p>Another administrator must change your access.</p>}
-      {role==="admin" && <p>Administrators keep full access even when board service ends.</p>}
+      {a.self && <p>Your primary administrator access is protected.</p>}
+      {role==="admin" && <p>Administrators keep their access even when board service ends.</p>}
 
       <button className={action} disabled={board===p.board && role===a.role && next.finance===a.finance}
         onClick={()=>save("/api/admin/promote","POST",next,"Save for "+p.name+" ("+(a.login||p.email)+")?\nBoard service · "+(board?"Yes":"No")+"\nAccess · "+(role==="member"?"No dashboard access":access({...a,...next,id:a.id,setup:null}))+"\nThis changes the shared record immediately.")}>Review changes</button>

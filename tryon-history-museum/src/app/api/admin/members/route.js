@@ -21,6 +21,7 @@ export async function GET(request) {
 
   const search = searchParams.get("search") || "";
   const status = searchParams.get("status") || "";
+  const service = searchParams.get("service");
   const tier = searchParams.get("tier") || "";
   const donorClass = searchParams.get("donorClass") || "";
   const sortBy = searchParams.get("sortBy") || "last_name";
@@ -31,6 +32,7 @@ export async function GET(request) {
   const admin = role === "admin";
   const rows = (await memberRows(supabase,admin)).filter(m =>
     (!search || [m.first_name,m.last_name,m.email].some(x=>x?.toLowerCase().includes(search.toLowerCase()))) &&
+    (!service || (service==="board" ? m.service==="Board" : service==="volunteer" && !!m.service)) &&
     (!status || m.status===status) && (!tier || m.membership_tier===tier) &&
     (!donorClass || m.donor_class===donorClass));
   const count = rows.length;
@@ -93,6 +95,7 @@ export async function POST(request) {
     ...memberFields
   } = body;
   delete memberFields.auth_user_id;
+  delete memberFields.member_label;
 
   const amt = parseFloat(payment_amount) || 0;
   const pDate = payment_date || new Date().toISOString().split("T")[0];

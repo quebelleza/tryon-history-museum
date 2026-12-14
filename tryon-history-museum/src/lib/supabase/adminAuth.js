@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import {isPrimaryAdmin} from "../primaryAdmin.mjs";
 import { financeAccess } from "../peopleRules.mjs";
 import { cookies } from "next/headers";
 
@@ -43,6 +44,6 @@ export async function verifyAdmin() {
   const isAdmin = role === "admin";
   const isBoardMember = role === "board_member";
   const hasAdminAccess = isAdmin || isBoardMember;
-  return { canFinance: financeAccess(user.app_metadata), user, role, isAdmin, isBoardMember, hasAdminAccess };
+  return { isPrimary:isPrimaryAdmin(user), canFinance: financeAccess(user.app_metadata), user, role, isAdmin, isBoardMember, hasAdminAccess };
 }
 

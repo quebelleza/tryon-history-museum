@@ -6,8 +6,8 @@ import { accessChange } from "@/lib/peopleRules.mjs";
 const fail = (error,status=400) => NextResponse.json({error},{status});
 
 export async function POST(request) {
-  const { user, isAdmin } = await verifyAdmin();
-  if (!isAdmin || request.headers.get("x-thm-access") !== "1") return fail("Administrator access required.",403);
+  const { user, isPrimary } = await verifyAdmin();
+  if (!isPrimary || request.headers.get("x-thm-access") !== "1") return fail("Administrator access required.",403);
   const body = await request.json().catch(()=>null);
   if (!body?.id || !body.expected) return fail("Select a person first.");
   const db = createAdminClient();

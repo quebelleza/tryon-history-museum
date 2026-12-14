@@ -1,3 +1,5 @@
+import {people} from "@/lib/people";
+import {roster} from "@/lib/memberService.mjs";
 import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,30 +18,8 @@ export async function GET(request) {
   const area = searchParams.get("area");
   const search = searchParams.get("search");
 
-  let query = supabase
-    .from("volunteers")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (status) {
-    query = query.eq("status", status);
-  }
-
-  if (area) {
-    query = query.contains("volunteer_areas", [area]);
-  }
-
-  if (search) {
-    query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%`);
-  }
-
-  const { data, error } = await query.limit(100);
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  return NextResponse.json({ volunteers: data || [], role });
+  const volunteers=roster(await people(supabase),{status,area,search});
+  return NextResponse.json({volunteers,role},{headers:{"Cache-Control":"no-store"}});
 }
 
 export async function POST(request) {
@@ -65,3 +45,4 @@ export async function POST(request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ volunteer: data }, { status: 201 });
 }
+
