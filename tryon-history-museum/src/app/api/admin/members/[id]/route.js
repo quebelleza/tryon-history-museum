@@ -16,6 +16,7 @@ export async function GET(request, { params }) {
   const member=memberView(row,isAdmin);
   const meta=row.user?.app_metadata || {};
   const account=isAdmin ? {
+    invitation:row.invitation || null,
     id:row.user?.id || null, login:row.user?.email || "", setup:row.setup || null,
     missing:Boolean(row.member.auth_user_id && !row.user),role:meta.role || "member",
     finance:meta.thm_finance===true,live:process.env.VERCEL_ENV==="production",email:row.member.email

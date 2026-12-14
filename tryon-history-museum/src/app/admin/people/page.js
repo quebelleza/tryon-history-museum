@@ -26,7 +26,7 @@ export default async function Page({searchParams}) {
       donor:m?.donor_class || m?.donor_level || "none",
       volunteers:volunteers.map(v=>({id:v.id,status:v.status,docent:v.volunteer_areas?.includes("docent") || false})),
       ...(viewer.isAdmin && m ? {account:{
-        setup:setup || null, id:user?.id || null, updated:user?.updated_at || null, login:user?.email || "",
+        invitation:row.invitation || null, setup:setup || null, id:user?.id || null, updated:user?.updated_at || null, login:user?.email || "",
         missing:Boolean(m.auth_user_id && !user), self:viewer.user.id===user?.id,
         role:meta.role || "member", finance:meta.role==="board_member" && meta.thm_finance===true
       }} : {})

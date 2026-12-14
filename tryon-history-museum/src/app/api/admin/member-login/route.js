@@ -1,7 +1,7 @@
-import {invitationProof} from "@/lib/invitedMember.mjs";
+import {sendLoginInvitation} from "@/lib/sendSetup";
 import {holdReason,inAudience} from "@/lib/invitations.mjs";
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
+
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { people } from "@/lib/people";
@@ -31,21 +31,12 @@ export async function POST(request) {
     if(error || !data)return fail("Could not link this login. Refresh and review the record.");
     return NextResponse.json({message:"Login linked. Open the record again to review access."});
   }
-  const host="www.tryonhistorymuseum.org";
-  if(!process.env.RESEND_API_KEY)
-    return fail("Email setup is unavailable on this deployment.",503);
-  const type=opt.action==="invite"?"invite":"recovery";
-  const {data,error}=await db.auth.admin.generateLink({type,email:opt.email});
-  const token=data?.properties?.hashed_token;
-  if(error || !token || !data?.user?.id || (opt.id && data.user.id!==opt.id))
-    return fail("Could not prepare an invitation. Refresh and check the login.");
-  const proof=invitationProof(m.id,data.user.id,opt.email,token);
-  const url="https://"+host+"/activate#"+new URLSearchParams({[type]:token,memberId:String(m.id),proof});
-  const result=await new Resend(process.env.RESEND_API_KEY).emails.send({
-    from:"Tryon History Museum <info@tryonhistorymuseum.org>",to:opt.email,
-    subject:"Set up your Tryon History Museum login",
-    text:"The museum has invited you to set up your login. Open this one-time link to verify your email and choose a password.\n\n"+url+"\n\nIf you weren’t expecting this invitation, please contact the museum."
-  }).catch(()=>null);
-  if(!result?.data?.id) return fail("Email delivery could not be confirmed. Refresh before retrying.",502);
-  return NextResponse.json({message:"Invitation sent. After email verification, refresh to review the linked account and permissions."});
+  if(!process.env.RESEND_API_KEY)return fail("Invitation email is unavailable.",503);
+  try{
+    const result=opt.id?await db.auth.admin.getUserById(opt.id):
+      await db.auth.admin.createUser({email:opt.email,email_confirm:false});
+    if(result.error || !result.data?.user)return fail("Refresh and check the email address.");
+    const invitation=await sendLoginInvitation(db,result.data.user,m);
+    return NextResponse.json({invitation,message:"Invitation sent. The link expires on "+invitation.expires+"."});
+  }catch{return fail("We couldn’t confirm this invitation. Refresh the account before trying again.",502);}
 }

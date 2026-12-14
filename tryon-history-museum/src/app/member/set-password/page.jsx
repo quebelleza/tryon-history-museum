@@ -114,7 +114,7 @@ export default function SetPasswordPage() {
                   className="font-body text-[15px] leading-[1.7] mb-8"
                   style={{ color: "rgba(26,19,17,0.6)" }}
                 >
-                  Setup links are valid for 24 hours and can only be used once.
+                  Use the latest email. Each link works only once.
                   Enter your email to receive a new one.
                 </p>
                 {requestSent ? (
