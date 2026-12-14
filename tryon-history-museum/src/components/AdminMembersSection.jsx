@@ -69,6 +69,7 @@ export default function AdminMembersSection() {
   const [page, setPage] = useState(1);
   const searchParams = useSearchParams();
   const [search, setSearch] = useState(() => searchParams.get("search") || "");
+  const [serviceFilter,setServiceFilter] = useState(() => searchParams.get("service") || "");
   const [statusFilter, setStatusFilter] = useState(() => searchParams.get("status") || "");
 
   const [donorFilter, setDonorFilter] = useState(() => searchParams.get("donorClass") || "");
@@ -83,6 +84,7 @@ export default function AdminMembersSection() {
     setLoading(true);
     const params = new URLSearchParams();
     if (search) params.set("search", search);
+    if (serviceFilter) params.set("service",serviceFilter);
     if (statusFilter) params.set("status", statusFilter);
 
     if (donorFilter) params.set("donorClass", donorFilter);
@@ -97,7 +99,7 @@ export default function AdminMembersSection() {
     setTotalPages(data.totalPages || 1);
     if (data.role) setRole(data.role);
     setLoading(false);
-  }, [search, statusFilter, donorFilter, sortBy, sortDir, page]);
+  }, [search, serviceFilter, statusFilter, donorFilter, sortBy, sortDir, page]);
 
   useEffect(() => {
     fetchMembers();
@@ -106,7 +108,7 @@ export default function AdminMembersSection() {
   // Reset to page 1 when filters change
   useEffect(() => {
     setPage(1);
-  }, [search, statusFilter, donorFilter]);
+  }, [search, serviceFilter, statusFilter, donorFilter]);
 
   function toggleSort(col) {
     if (sortBy === col) {
@@ -217,6 +219,12 @@ export default function AdminMembersSection() {
           <option value="expiring_soon">Expiring Soon</option>
           <option value="expired">Expired</option>
           <option value="pending">Pending</option>
+        </select>
+        <select aria-label="Museum service" className="font-body text-sm px-3 py-2" style={selectStyle}
+          value={serviceFilter} onChange={e=>setServiceFilter(e.target.value)}>
+          <option value="">All service roles</option>
+          <option value="board">Board members</option>
+          <option value="volunteer">Active volunteers including board</option>
         </select>
         <select
           value={donorFilter}

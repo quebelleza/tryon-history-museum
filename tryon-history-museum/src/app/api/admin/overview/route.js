@@ -88,6 +88,8 @@ export async function GET(request) {
   for (const r of rows) byStatus[r.status] = (byStatus[r.status] || 0) + 1;
   const membership = {
     total: (rows).length,
+    board: directory.filter(r=>r.board).length,
+    volunteers: directory.filter(r=>r.service).length,
     active: byStatus.active || 0,
     expiring_soon: byStatus.expiring_soon || 0,
     expired: byStatus.expired || 0,

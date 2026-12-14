@@ -1,3 +1,4 @@
+import {serviceSnapshot} from "@/lib/memberService.mjs";
 import {memberView} from "@/lib/peopleRules.mjs";
 import { people, memberRows } from "@/lib/people";
 import { NextResponse } from "next/server";
@@ -5,17 +6,18 @@ import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(request, { params }) {
-  const { hasAdminAccess, role, isAdmin } = await verifyAdmin();
+  const { hasAdminAccess, role, isAdmin, isPrimary } = await verifyAdmin();
   if (!hasAdminAccess) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
 
   const supabase = createAdminClient();
   const { id } = await params;
 
-  const row = (await people(supabase,isAdmin)).find(r=>r.member && String(r.member.id)===id);
+  const row = (await people(supabase,isPrimary)).find(r=>r.member && String(r.member.id)===id);
   if (!row) return NextResponse.json({error:"Member not found."},{status:404});
   const member=memberView(row,isAdmin);
   const meta=row.user?.app_metadata || {};
-  const account=isAdmin ? {
+  const account=isPrimary ? {
+    service:serviceSnapshot(row),
     invitation:row.invitation || null,
     id:row.user?.id || null, login:row.user?.email || "", setup:row.setup || null,
     missing:Boolean(row.member.auth_user_id && !row.user),role:meta.role || "member",

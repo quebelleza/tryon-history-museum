@@ -402,6 +402,8 @@ export default function AdminDashboardSection({ children }) {
             {[
               ["Membership records", membership.total, "/admin/members", WARM_BLACK],
               ["Active", membership.active, "/admin/members?status=active", SAGE],
+              ["Board members", membership.board, "/admin/members?service=board", WARM_BLACK],
+              ["Active volunteers incl. board", membership.volunteers, "/admin/volunteers?status=active", WARM_BLACK],
               ["Expiring soon", membership.expiring_soon, "/admin/members?status=expiring_soon", AMBER],
               ["Expired", membership.expired, "/admin/members?status=expired", DEEP_RED],
               ["Pending", membership.pending, "/admin/members?status=pending", "rgba(26,19,17,0.5)"],

@@ -9,7 +9,7 @@ import People from "./People";
 export const metadata = {title:"People & Permissions | Tryon History Museum"};
 export default async function Page({searchParams}) {
   const viewer = await verifyAdmin();
-  if (!viewer.hasAdminAccess) redirect("/");
+  if (!viewer.isPrimary) redirect("/admin/dashboard");
   let rows;
   try {
     rows = await people(createAdminClient(),viewer.isAdmin);

@@ -9,7 +9,7 @@ import { people } from "@/lib/people";
 const fail=(error,status=409)=>NextResponse.json({error},{status});
 export async function POST(request) {
   const viewer=await verifyAdmin();
-  if(!viewer.isAdmin || request.headers.get("x-thm-access")!=="1") return fail("Administrator access required.",403);
+  if(!viewer.isPrimary || request.headers.get("x-thm-access")!=="1") return fail("Administrator access required.",403);
   const body=await request.json().catch(()=>null);
   if(!body?.id) return fail("Choose a member.",400);
   if(process.env.VERCEL_ENV!=="production" && body.action!=="link")

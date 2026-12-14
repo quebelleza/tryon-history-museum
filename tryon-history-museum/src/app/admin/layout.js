@@ -7,10 +7,10 @@ export const metadata = {
 };
 
 export default async function AdminLayout({ children }) {
-  const { role,canFinance } = await verifyAdmin();
+  const { role,canFinance,isPrimary } = await verifyAdmin();
   return (
     <div className="flex min-h-screen" style={{ background: "#F5F0EB" }}>
-      <AdminSidebar role={role} canFinance={canFinance} />
+      <AdminSidebar isPrimary={isPrimary} role={role} canFinance={canFinance} />
       <div className="flex-1 min-w-0">
         {/* Top header bar */}
         <div

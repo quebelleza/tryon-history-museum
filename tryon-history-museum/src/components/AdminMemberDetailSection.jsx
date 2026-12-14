@@ -1,5 +1,6 @@
 "use client";
 
+import MemberService from "./MemberService";
 import AccountLogin from "./AccountLogin";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -74,6 +75,7 @@ export default function AdminMemberDetailSection({ memberId }) {
   const [assignments, setAssignments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [dirty,setDirty]=useState(false);
   const [saved, setSaved] = useState(false);
   const [role, setRole] = useState(null);
   const [showPaymentForm, setShowPaymentForm] = useState(false);
@@ -125,6 +127,7 @@ export default function AdminMemberDetailSection({ memberId }) {
       if (field === "membership_start_date") updated.start_date = value;
       return updated;
     });
+    setDirty(true);
     setSaved(false);
   }
 
@@ -155,6 +158,7 @@ export default function AdminMemberDetailSection({ memberId }) {
         const refreshed=await fetch("/api/admin/members/"+memberId,{cache:"no-store"});
         setAccount(refreshed.ok?(await refreshed.json()).account:null);
       }
+      setDirty(false);
       setSaved(true);
     }
     setSaving(false);
@@ -302,10 +306,11 @@ export default function AdminMemberDetailSection({ memberId }) {
         </div>
       </div>
 
+      {account?.service && <MemberService key={account.email} id={member.id} account={account} dirty={dirty || saving}/>}
       {isAdmin && account && <AccountLogin key={account.email} account={account} id={member.id}
         name={[member.first_name,member.last_name].filter(Boolean).join(" ")} live={account.live}
         blocked={(member.email||"")!==(account.email||"")?"Save the new email address before managing this login.":null}/>}
-      <a className="inline-block mb-5 underline" href={"/admin/people?id="+member.id}>View service and permissions →</a>
+
       {/* Member fields — editable for admin, read-only for board_member */}
       <div className="p-6 md:p-8 mb-6" style={{ background: "#FFFDF9", border: "1px solid rgba(123,45,38,0.08)" }}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -341,7 +346,7 @@ export default function AdminMemberDetailSection({ memberId }) {
           <div>
             <label className={labelCls} style={labelStyle}>{member.service ? "Status outside service" : "Status"}</label>
             {ro ? (
-              <input type="text" readOnly value={tierLabel(member.status)} className="w-full font-body text-sm px-3 py-2 outline-none" style={readOnlyStyle} />
+              <input type="text" readOnly value={member.status} className="w-full font-body text-sm px-3 py-2 outline-none" style={readOnlyStyle} />
             ) : (
               <select value={member.record_status || "pending"} onChange={(e) => handleChange("record_status", e.target.value)} className="w-full font-body text-sm px-3 py-2 outline-none cursor-pointer" style={fieldStyle}>
                 <option value="active">Active</option>

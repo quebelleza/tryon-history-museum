@@ -22,7 +22,7 @@ async function archiveCheck(){
 }
 
 export default async function Review(){
-  if(!(await verifyAdmin()).isAdmin)redirect("/admin/dashboard");
+  if(!(await verifyAdmin()).isPrimary)redirect("/admin/dashboard");
   const db=createAdminClient();
   const [accounts,archive]=await Promise.all([listAccounts(db),archiveCheck().catch(()=>"Could not verify the latest report. Check the archive before relying on these figures.")]);
   const elevated=accounts.filter(u=>["admin","board_member"].includes(u.app_metadata?.role));
@@ -31,7 +31,7 @@ export default async function Review(){
     const meta=u.app_metadata;
     const admin=meta.role==="admin";
     return {id:u.id,email:u.email,name:m?[m.first_name,m.last_name].join(" "):error?"Check account link":"No linked member",
-      memberId:m?.id, access:admin?"Administrator · full access":meta.thm_finance?"Board + finance":"Board dashboard",
+      memberId:m?.id, access:admin?"Administrator":meta.thm_finance?"Board + finance":"Board dashboard",
       board:!admin || (meta.thm_board ?? (m?.member_label==="board_member"))};
   }));
   return <main className="p-6 md:p-10 font-body space-y-5">

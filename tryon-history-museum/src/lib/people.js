@@ -23,7 +23,7 @@ export async function people(db, includeOptions=false) {
     .order("id").range(i*200,i*200+199));
   const [members, volunteers, users] = await Promise.all([
     table("members","*"),
-    table("volunteers","id,member_id,full_name,email,status,volunteer_areas"),
+    table("volunteers","id,member_id,full_name,email,status,volunteer_areas,phone,created_at,hours_per_month"),
     listAccounts(db)
   ]);
   const rows = directory(members,volunteers,users);
