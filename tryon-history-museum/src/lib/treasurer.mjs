@@ -48,11 +48,21 @@ export function applyChange(state,form,user,id,now){
     if(state.bills.some(b=>b.name.toLowerCase()===name.trim().toLowerCase()&&!b.stop))throw Error("Duplicate");
     state.bills.push({id,name:name.trim(),owner,start:due,amount:cents(amount)});
   } else if(action==="grant"){
-    const entry={id:key||id,name,owner,due,amount:cents(amount),received:cents(received),spent:cents(spent)};
+    const funder=(form.funder??"").trim();
+    const number=(form.number??"").trim().replace(/^#\s*/,"");
+    if(funder.length>120 || number.length>120 || (number && !funder))throw Error("Funder");
+    const entry={id:key||id,name:name.trim(),funder,number,owner,due,amount:cents(amount),received:cents(received),spent:cents(spent)};
     if(key){
       const prior=state.grants.find(g=>g.id===key);
       if(!prior)throw Error("Grant");
       Object.assign(prior,entry);
     }else state.grants.push(entry);
   }else throw Error("Action");
+}
+
+// Only split the explicit legacy convention. Opening a record never writes it.
+export function grantDetails(g={}) {
+  if (Object.hasOwn(g,"funder")) return g;
+  const match=/^PCCF:\s*(.+),\s*Grant\s*#(\d+)$/i.exec(g.name || "");
+  return match ? {...g,funder:"Polk County Community Foundation (PCCF)",name:match[1].trim(),number:match[2]} : g;
 }
