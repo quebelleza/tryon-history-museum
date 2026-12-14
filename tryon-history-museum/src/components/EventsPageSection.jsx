@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import FadeIn from "./FadeIn";
+import { Eyebrow, DisplayHeadline, ButtonLink } from "@/components/brand";
 import { JAMIE_LAVAL_EVENT } from "@/lib/events/jamieLaval";
 import { partitionEvents } from "@/lib/events/status";
-
-const DEEP_RED = "#7B2D26";
 
 const STATIC_EVENTS = [
   {
@@ -29,91 +27,110 @@ const STATIC_EVENTS = [
     slug: { current: "nc-revolutionary-war" },
   },
 ];
-const WARM_BLACK = "#1A1311";
-const GOLD_ACCENT = "#C4A35A";
-const MUTED_RED = "#A8584F";
-
-function formatDate(dateStr) {
-  if (!dateStr) return { month: "", day: "", year: "", full: "" };
-  const date = new Date(dateStr + "T12:00:00");
-  return {
-    month: date.toLocaleDateString("en-US", { month: "short" }),
-    day: date.getDate().toString(),
-    year: date.getFullYear().toString(),
-    full: date.toLocaleDateString("en-US", {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    }),
-  };
-}
 
 function EventCard({ event, isPast }) {
-  const { month, day, full } = formatDate(event.date);
   const slug = event.slug?.current;
-
-  const Wrapper = slug && !isPast ? Link : "div";
-  const wrapperProps = slug && !isPast
-    ? { href: `/events/${slug}`, className: `flex gap-4 md:gap-7 p-5 md:p-9 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg cursor-pointer no-underline` }
-    : { className: `flex gap-4 md:gap-7 p-5 md:p-9 transition-all duration-300 ${isPast ? "opacity-50" : "hover:-translate-y-0.5 hover:shadow-lg cursor-pointer"}` };
+  const date = event.date && new Date(event.date + "T12:00:00");
+  const linked = !isPast && slug;
 
   return (
-    <Wrapper
-      {...wrapperProps}
-      style={{
-        background: "#FFFDF9",
-        border: "1px solid rgba(123,45,38,0.08)",
-      }}
-    >
-      {/* Date block */}
-      <div
-        className="min-w-[56px] md:min-w-[72px] text-center py-4 pr-4 md:pr-7 flex-shrink-0"
-        style={{ borderRight: "1px solid rgba(123,45,38,0.1)" }}
-      >
-        <div
-          className="font-display text-[28px] font-bold leading-none"
-          style={{ color: DEEP_RED }}
+    <article className={`relative flex min-w-0 gap-4 border border-brand-ink/10 p-5 md:gap-7 md:p-8 ${isPast ? "bg-brand-cream" : "bg-brand-parchment"}`}>
+      {date && (
+        <time
+          dateTime={event.date}
+          className="shrink-0 border-r border-brand-ink/15 pr-4 text-center md:pr-7"
         >
-          {day}
-        </div>
-        <div
-          className="font-body text-[11px] uppercase mt-1"
-          style={{ letterSpacing: "0.15em", color: MUTED_RED }}
-        >
-          {month}
-        </div>
-      </div>
-      {/* Details */}
-      <div className="flex-1">
-        <div
-          className="font-body text-[11px] uppercase mb-2 font-semibold"
-          style={{ letterSpacing: "0.15em", color: GOLD_ACCENT }}
-        >
+          <span className="sr-only">{date.toLocaleDateString("en-US", { dateStyle: "full" })}</span>
+          <span aria-hidden="true" className="block font-brand-display text-[30px] font-bold leading-none text-brand-heritage">
+            {date.getDate()}
+          </span>
+          <span aria-hidden="true" className="mt-2 block font-brand-secondary text-xs font-semibold uppercase tracking-widest text-brand-ink/80">
+            {date.toLocaleDateString("en-US", { month: "short" })}
+            <span className="mt-1 block font-normal">{date.getFullYear()}</span>
+          </span>
+        </time>
+      )}
+      <div className="min-w-0 break-words font-brand-body text-[15px] leading-relaxed text-brand-ink/80">
+        <p className="mb-2 font-brand-secondary text-[11px] font-semibold uppercase tracking-[0.15em] text-brand-heritage">
           {event.eventType || "Event"}
-        </div>
-        <h3 className="font-display text-[22px] font-semibold text-tryon-black mb-2">
-          {event.title}
+        </p>
+        <h3 className="mb-3 font-brand-display text-2xl font-normal leading-tight text-brand-ink">
+          {linked ? (
+            <Link href={`/events/${slug}`} className="after:absolute after:inset-0 hover:text-brand-heritage hover:underline underline-offset-4">
+              {event.title} <span aria-hidden="true">&rarr;</span>
+            </Link>
+          ) : event.title}
         </h3>
-        {event.time && (
-          <p
-            className="font-body text-[13px] mb-2 m-0"
-            style={{ color: DEEP_RED }}
-          >
-            {event.time}
-            {event.location && ` · ${event.location}`}
-          </p>
-        )}
-        {event.description && (
-          <p
-            className="font-body text-sm leading-relaxed m-0"
-            style={{ color: "rgba(26,19,17,0.6)" }}
-          >
-            {event.description}
-          </p>
+        {event.time && <p className="font-semibold">{event.time}</p>}
+        {event.location && <p>{event.location}</p>}
+        {event.description && <p className="mt-3">{event.description}</p>}
+      </div>
+    </article>
+  );
+}
+
+function EventList({ events, isPast = false }) {
+  return (
+    <div className={`mt-9 grid grid-cols-1 gap-6 ${events.length > 1 ? "lg:grid-cols-2" : ""}`}>
+      {events.map((event) => (
+        <EventCard key={event._id || event.title} event={event} isPast={isPast} />
+      ))}
+    </div>
+  );
+}
+
+function ProgramFeature({ event }) {
+  const slug = event?.slug?.current;
+
+  return (
+    <div className="min-w-0 bg-brand-heritage p-2 text-brand-cream">
+      <div className="flex h-full flex-col items-center justify-center gap-4 border border-brand-cream/50 px-5 py-8 text-center sm:px-9 sm:py-10">
+        {event ? (
+          <>
+            <p className="font-brand-secondary text-xs font-semibold uppercase tracking-[0.2em]">
+              Up Next
+            </p>
+            {event.date && (
+              <time dateTime={event.date} className="font-brand-display text-xl italic">
+                {new Date(event.date + "T12:00:00").toLocaleDateString("en-US", { dateStyle: "full" })}
+              </time>
+            )}
+            <DisplayHeadline tone="cream" size="md" className="w-full break-words">
+              {event.title}
+            </DisplayHeadline>
+            <div className="w-full break-words font-brand-body text-[15px] leading-relaxed">
+              {event.eventType && <p className="mb-2 font-semibold">{event.eventType}</p>}
+              {event.time && <p>{event.time}</p>}
+              {event.location && <p>{event.location}</p>}
+              {event.description && <p className="mt-3">{event.description}</p>}
+            </div>
+            {slug && <ButtonLink href={`/events/${slug}`} variant="light">Event Details</ButtonLink>}
+          </>
+        ) : (
+          <>
+            <svg viewBox="0 0 112 72" width="112" height="72" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+              <rect x="43" y="4" width="26" height="42" rx="13" />
+              <path d="M37 28v5a19 19 0 0 0 38 0v-5M56 52v12m-13 3h26M49 64h14" />
+              {[16, 21, 26, 31, 36].map(y => (
+                <path key={y} d={`M44 ${y}h8m8 0h8`} />
+              ))}
+              <path d="M10 25h17m-10-12 11 5M17 37l11-5m57-7h17M84 18l11-5M84 32l11 5" />
+            </svg>
+            <p className="font-brand-secondary text-[11px] font-semibold uppercase tracking-[0.24em]">
+              From the Lecture Archive
+            </p>
+            <DisplayHeadline tone="cream">Tales of Tryon</DisplayHeadline>
+            <p className="max-w-sm font-brand-body text-[15px] leading-relaxed">
+              Missed a talk? Pull up a chair and hear Tryon’s stories from
+              the neighbors and historians who know them best.
+            </p>
+            <ButtonLink href="/tales-of-tryon" variant="light" className="mt-2">
+              Browse Lectures
+            </ButtonLink>
+          </>
         )}
       </div>
-    </Wrapper>
+    </div>
   );
 }
 
@@ -129,120 +146,58 @@ export default function EventsPageSection({ events }) {
   // upcoming until their actual end time. Computed at render time.
   const { upcoming, past } = partitionEvents(mergedEvents);
 
+  const [next, ...later] = upcoming;
+
   return (
     <>
-      {/* Page header */}
-      <section
-        className="pt-40 pb-20 md:pt-48 md:pb-24 relative overflow-hidden"
-        style={{
-          background: `linear-gradient(160deg, ${WARM_BLACK} 0%, #5C1F1A 50%, ${DEEP_RED} 100%)`,
-        }}
-      >
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px)",
-          }}
-        />
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8 relative z-10">
-          <FadeIn>
-            <div
-              className="font-body text-[11px] uppercase mb-4"
-              style={{ letterSpacing: "0.3em", color: GOLD_ACCENT }}
-            >
-              What&apos;s Happening
-            </div>
-            <h1 className="font-display text-4xl md:text-6xl font-light text-white leading-[1.1] mb-6">
-              Events &{" "}
-              <span className="italic font-semibold">Programs</span>
-            </h1>
-            <p
-              className="font-body text-[17px] leading-relaxed max-w-[540px] m-0"
-              style={{ color: "rgba(255,255,255,0.6)" }}
-            >
-              From our popular Tales of Tryon lecture series to walking tours,
-              special exhibits, and community gatherings — there&apos;s always a
-              reason to visit the museum.
-            </p>
-          </FadeIn>
-        </div>
-      </section>
-
-      {/* Upcoming Events */}
-      <section className="bg-tryon-cream py-16 md:py-20">
-        <div className="max-w-[900px] mx-auto px-5 md:px-8">
-          <FadeIn>
-            <div
-              className="font-body text-[11px] uppercase mb-10"
-              style={{ letterSpacing: "0.25em", color: DEEP_RED }}
-            >
-              Upcoming Events
-            </div>
-          </FadeIn>
-          {upcoming.length > 0 ? (
-            <div className="flex flex-col gap-6">
-              {upcoming.map((event, i) => (
-                <FadeIn key={event._id || event.title} delay={i * 0.08}>
-                  <EventCard event={event} isPast={false} />
-                </FadeIn>
-              ))}
-            </div>
-          ) : (
-            <FadeIn>
-              <div
-                className="p-8 md:p-12 text-center"
-                style={{
-                  background: "#FFFDF9",
-                  border: "1px solid rgba(123,45,38,0.08)",
-                }}
-              >
-                <h2 className="font-display text-[26px] md:text-[32px] font-semibold text-tryon-black mb-4 mt-0">
-                  More stories are on the way.
-                </h2>
-                <p
-                  className="font-body text-[15px] leading-relaxed mx-auto mb-7 mt-0 max-w-[520px]"
-                  style={{ color: "rgba(26,19,17,0.6)" }}
-                >
-                  Our next program is taking shape. Subscribe for announcements
-                  about upcoming Tales of Tryon programs, special events, and more.
-                </p>
-                <Link
-                  href="/#newsletter"
-                  className="inline-block font-body text-[13px] uppercase font-semibold no-underline px-7 py-3.5 transition-colors duration-200 hover:opacity-90"
-                  style={{
-                    background: DEEP_RED,
-                    color: "#FFFDF9",
-                    letterSpacing: "0.12em",
-                  }}
-                >
-                  Get Event Updates
-                </Link>
+      <div className="bg-brand-cream text-brand-ink">
+        <div className="mx-auto max-w-[1200px] px-5 pb-14 pt-32 md:px-8 md:pb-20 md:pt-40">
+          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+            <header>
+              <Eyebrow>Tryon History Museum</Eyebrow>
+              <DisplayHeadline as="h1" size="xl">
+                Events <span className="block italic text-brand-heritage">&amp; Programs</span>
+              </DisplayHeadline>
+              <div aria-hidden="true" className="my-7 flex max-w-[180px] items-center gap-2 text-brand-heritage">
+                <span className="h-px w-12 bg-current" />
+                <span className="h-2 w-2 rotate-45 bg-current" />
+                <span className="h-px w-12 bg-current" />
               </div>
-            </FadeIn>
+              <p className={`${next ? "hidden lg:block" : ""} max-w-lg font-brand-body text-[17px] leading-[1.75] text-brand-ink/80`}>
+                Some of the best stories in Tryon come out after the talk,
+                when someone in the audience says, “I remember that.”
+              </p>
+              <p className="mb-6 mt-4 max-w-lg font-brand-body text-base leading-relaxed text-brand-ink/80">
+                {next
+                  ? "Sign up for news about upcoming talks, tours, and special events."
+                  : "We’re planning our next gathering. Sign up and we’ll let you know when the date is set."}
+              </p>
+              <ButtonLink href="/#newsletter">Get Event Updates</ButtonLink>
+            </header>
+            <ProgramFeature event={next} />
+          </div>
+
+          {later.length > 0 && (
+            <section className="mt-14 border-t border-brand-stone pt-10">
+              <DisplayHeadline size="md">More Upcoming Events</DisplayHeadline>
+              <EventList events={later} />
+            </section>
           )}
         </div>
-      </section>
+      </div>
 
-      {/* Past Events */}
       {past.length > 0 && (
-        <section className="py-16 md:py-20" style={{ background: "#F5F0EB" }}>
-          <div className="max-w-[900px] mx-auto px-5 md:px-8">
-            <FadeIn>
-              <div
-                className="font-body text-[11px] uppercase mb-10"
-                style={{ letterSpacing: "0.25em", color: MUTED_RED }}
-              >
-                Past Events
-              </div>
-            </FadeIn>
-            <div className="flex flex-col gap-6">
-              {past.map((event, i) => (
-                <FadeIn key={event._id || event.title} delay={i * 0.05}>
-                  <EventCard event={event} isPast={true} />
-                </FadeIn>
-              ))}
+        <section className="bg-brand-parchment py-14 md:py-20">
+          <div className="mx-auto max-w-[1200px] px-5 md:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-5">
+              <DisplayHeadline>Past Events</DisplayHeadline>
+              {next && (
+                <Link href="/tales-of-tryon" className="border-b border-brand-heritage pb-1 font-brand-secondary text-sm font-semibold text-brand-heritage hover:text-brand-ink">
+                  Browse the Tales of Tryon archive &rarr;
+                </Link>
+              )}
             </div>
+            <EventList events={past} isPast />
           </div>
         </section>
       )}
