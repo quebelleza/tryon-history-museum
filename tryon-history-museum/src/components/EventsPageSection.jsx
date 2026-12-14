@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
-import { Section, Eyebrow, DisplayHeadline, ButtonLink } from "@/components/brand";
+import { Eyebrow, DisplayHeadline, ButtonLink } from "@/components/brand";
 import { JAMIE_LAVAL_EVENT } from "@/lib/events/jamieLaval";
 import { partitionEvents } from "@/lib/events/status";
 
@@ -80,6 +79,61 @@ function EventList({ events, isPast = false }) {
   );
 }
 
+function ProgramFeature({ event }) {
+  const slug = event?.slug?.current;
+
+  return (
+    <div className="min-w-0 bg-brand-heritage p-2 text-brand-cream">
+      <div className="flex h-full flex-col items-center justify-center gap-4 border border-brand-cream/50 px-5 py-8 text-center sm:px-9 sm:py-10">
+        {event ? (
+          <>
+            <p className="font-brand-secondary text-xs font-semibold uppercase tracking-[0.2em]">
+              Up Next
+            </p>
+            {event.date && (
+              <time dateTime={event.date} className="font-brand-display text-xl italic">
+                {new Date(event.date + "T12:00:00").toLocaleDateString("en-US", { dateStyle: "full" })}
+              </time>
+            )}
+            <DisplayHeadline tone="cream" size="md" className="w-full break-words">
+              {event.title}
+            </DisplayHeadline>
+            <div className="w-full break-words font-brand-body text-[15px] leading-relaxed">
+              {event.eventType && <p className="mb-2 font-semibold">{event.eventType}</p>}
+              {event.time && <p>{event.time}</p>}
+              {event.location && <p>{event.location}</p>}
+              {event.description && <p className="mt-3">{event.description}</p>}
+            </div>
+            {slug && <ButtonLink href={`/events/${slug}`} variant="light">Event Details</ButtonLink>}
+          </>
+        ) : (
+          <>
+            <svg viewBox="0 0 112 72" width="112" height="72" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+              <rect x="43" y="4" width="26" height="42" rx="13" />
+              <path d="M37 28v5a19 19 0 0 0 38 0v-5M56 52v12m-13 3h26M49 64h14" />
+              {[16, 21, 26, 31, 36].map(y => (
+                <path key={y} d={`M44 ${y}h8m8 0h8`} />
+              ))}
+              <path d="M10 25h17m-10-12 11 5M17 37l11-5m57-7h17M84 18l11-5M84 32l11 5" />
+            </svg>
+            <p className="font-brand-secondary text-[11px] font-semibold uppercase tracking-[0.24em]">
+              From the Lecture Archive
+            </p>
+            <DisplayHeadline tone="cream">Tales of Tryon</DisplayHeadline>
+            <p className="max-w-sm font-brand-body text-[15px] leading-relaxed">
+              Missed a talk? Pull up a chair and hear Tryon’s stories from
+              the neighbors and historians who know them best.
+            </p>
+            <ButtonLink href="/tales-of-tryon" variant="light" className="mt-2">
+              Browse Lectures
+            </ButtonLink>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function EventsPageSection({ events }) {
   const sanityEvents = events || [];
   const sanitySlugSet = new Set(sanityEvents.map((e) => e.slug?.current).filter(Boolean));
@@ -92,59 +146,60 @@ export default function EventsPageSection({ events }) {
   // upcoming until their actual end time. Computed at render time.
   const { upcoming, past } = partitionEvents(mergedEvents);
 
+  const [next, ...later] = upcoming;
+
   return (
     <>
-      <header className="relative isolate overflow-hidden bg-brand-ink">
-        <Image
-          src="/images/trade-street-1946.jpg"
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-brand-ink/95 via-brand-ink/80 to-brand-ink/30" />
-        <div className="relative mx-auto max-w-[1200px] px-5 pb-12 pt-40 md:px-8 md:pb-16 md:pt-52">
-          <Eyebrow tone="stone">What&apos;s Happening</Eyebrow>
-          <DisplayHeadline as="h1" size="xl" tone="cream">
-            Events &amp; Programs
-          </DisplayHeadline>
-          <p className="mt-5 max-w-xl font-brand-body text-[17px] leading-relaxed text-brand-cream">
-            Join us for Tales of Tryon, take a walking tour, or stop by the
-            Museum for a special exhibit or community gathering.
-          </p>
-        </div>
-      </header>
-
-      <Section bg="cream">
-        {upcoming.length ? (
-          <>
-            <div className="flex flex-wrap items-center justify-between gap-5">
-              <DisplayHeadline>Upcoming Events</DisplayHeadline>
-              <ButtonLink href="/#newsletter" variant="secondary">Get Event Updates</ButtonLink>
-            </div>
-            <EventList events={upcoming} />
-          </>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-7">
-            <div className="max-w-2xl">
-              <Eyebrow>Upcoming Events</Eyebrow>
-              <DisplayHeadline>More stories are on the way.</DisplayHeadline>
-              <p className="mt-4 font-brand-body text-[17px] leading-relaxed text-brand-ink/80">
-                Sign up to hear when we announce the next Tales of Tryon
-                program and other Museum events.
+      <div className="bg-brand-cream text-brand-ink">
+        <div className="mx-auto max-w-[1200px] px-5 pb-14 pt-32 md:px-8 md:pb-20 md:pt-40">
+          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+            <header>
+              <Eyebrow>Tryon History Museum</Eyebrow>
+              <DisplayHeadline as="h1" size="xl">
+                Events <span className="block italic text-brand-heritage">&amp; Programs</span>
+              </DisplayHeadline>
+              <div aria-hidden="true" className="my-7 flex max-w-[180px] items-center gap-2 text-brand-heritage">
+                <span className="h-px w-12 bg-current" />
+                <span className="h-2 w-2 rotate-45 bg-current" />
+                <span className="h-px w-12 bg-current" />
+              </div>
+              <p className={`${next ? "hidden lg:block" : ""} max-w-lg font-brand-body text-[17px] leading-[1.75] text-brand-ink/80`}>
+                Some of the best stories in Tryon come out after the talk,
+                when someone in the audience says, “I remember that.”
               </p>
-            </div>
-            <ButtonLink href="/#newsletter">Get Event Updates</ButtonLink>
+              <p className="mb-6 mt-4 max-w-lg font-brand-body text-base leading-relaxed text-brand-ink/80">
+                {next
+                  ? "Sign up for news about upcoming talks, tours, and special events."
+                  : "We’re planning our next gathering. Sign up and we’ll let you know when the date is set."}
+              </p>
+              <ButtonLink href="/#newsletter">Get Event Updates</ButtonLink>
+            </header>
+            <ProgramFeature event={next} />
           </div>
-        )}
-      </Section>
+
+          {later.length > 0 && (
+            <section className="mt-14 border-t border-brand-stone pt-10">
+              <DisplayHeadline size="md">More Upcoming Events</DisplayHeadline>
+              <EventList events={later} />
+            </section>
+          )}
+        </div>
+      </div>
 
       {past.length > 0 && (
-        <Section bg="parchment">
-          <DisplayHeadline>Past Events</DisplayHeadline>
-          <EventList events={past} isPast />
-        </Section>
+        <section className="bg-brand-parchment py-14 md:py-20">
+          <div className="mx-auto max-w-[1200px] px-5 md:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-5">
+              <DisplayHeadline>Past Events</DisplayHeadline>
+              {next && (
+                <Link href="/tales-of-tryon" className="border-b border-brand-heritage pb-1 font-brand-secondary text-sm font-semibold text-brand-heritage hover:text-brand-ink">
+                  Browse the Tales of Tryon archive &rarr;
+                </Link>
+              )}
+            </div>
+            <EventList events={past} isPast />
+          </div>
+        </section>
       )}
     </>
   );
