@@ -282,7 +282,7 @@ export default function AdminDashboardSection({ children }) {
           </div>
           {upNext.status === "error" ? (
             <p className="font-body text-[15px] m-0" style={{ color: "rgba(250,247,244,0.75)" }}>
-              Calendar unavailable. Check the live calendar for events and docent coverage.
+              Calendar unavailable. Try again to check events and docent coverage.
               <button type="button" disabled={retrying} className="block underline mt-3 text-white" onClick={async()=>{
                 setRetrying(true);
                 try{await load(true);}catch{/* Keep the fallback visible. */}
@@ -314,7 +314,7 @@ export default function AdminDashboardSection({ children }) {
                 );
                 const style = { borderTop: i > 0 ? "1px solid rgba(250,247,244,0.16)" : "none" };
                 return ev.url ? (
-                  <a key={i} href={ev.url} target="_blank" rel="noreferrer" className="block no-underline pt-3 pb-2" style={style}>
+                  <a key={i} href={ev.url} className="block no-underline pt-3 pb-2" style={style}>
                     {inner}
                   </a>
                 ) : (
@@ -326,8 +326,6 @@ export default function AdminDashboardSection({ children }) {
           <div className="mt-5">
             <a
               href={docent.calendarHref}
-              target="_blank"
-              rel="noreferrer"
               className="font-body text-[14px] uppercase font-semibold no-underline hover:underline"
               style={{ letterSpacing: "0.08em", color: GOLD_ACCENT }}
             >
@@ -340,7 +338,7 @@ export default function AdminDashboardSection({ children }) {
         <div className="lg:col-span-2 p-6" style={PANEL} id="docent-coverage">
           <PanelTitle
             extra={
-              <a href={docent.calendarHref} target="_blank" rel="noreferrer" className="font-body text-[14px] font-semibold no-underline hover:underline" style={{ color: GOLD_ACCENT }}>
+              <a href={docent.calendarHref} className="font-body text-[14px] font-semibold no-underline hover:underline" style={{ color: GOLD_ACCENT }}>
                 Open docent calendar →
               </a>
             }
