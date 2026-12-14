@@ -118,7 +118,7 @@ export async function POST(request) {
               Dear ${member.first_name},
             </p>
             <p style="font-family:Georgia,serif;font-size:16px;color:#1A1311;line-height:1.7;margin:0 0 28px;">
-              Use the button below to set your password and access your member account. This link is valid for 24 hours and can only be used once.
+              Use the button below to set your password and access your member account. Use this one-time password link promptly.
             </p>
             <table cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
               <tr>
@@ -160,3 +160,4 @@ export async function POST(request) {
 
   return NextResponse.json({ sent: true });
 }
+

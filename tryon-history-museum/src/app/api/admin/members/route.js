@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {sendSetup} from "@/lib/setupWindow.mjs";
 import { welcomeEmail } from "@/lib/emails/welcomeEmail";
 
 function formatDate(dateStr) {
@@ -179,51 +180,30 @@ export async function POST(request) {
   let warning = null;
 
   if (send_welcome_email === true) {
-    let setupLink = null;
     try {
-      const email = memberFields.email.trim().toLowerCase();
-      const { data: createData, error: createError } = await supabase.auth.admin.createUser({
-        email,
-        email_confirm: true,
-        user_metadata: { first_name: data.first_name, last_name: data.last_name },
-      });
-
-      if (!createError && createData?.user?.id) {
-        await supabase.from("members").update({ auth_user_id: createData.user.id }).eq("id", data.id);
-      } else if (createError) {
-        console.error("[admin-members] createUser error:", createError.message);
+      const email=memberFields.email.trim().toLowerCase();
+      const resend=new Resend(process.env.RESEND_API_KEY);
+      let sendData,sendError;
+      async function deliver(setupLink,setupDeadline){
+        const {subject,html}=welcomeEmail({
+          firstName:data.first_name,expirationDate:formatDate(data.expiration_date || data.renewal_due_date),
+          amount:amt,paymentDate:formatDate(pDate),setupLink,setupDeadline
+        });
+        ({data:sendData,error:sendError}=await resend.emails.send({
+          from:"Tryon History Museum <info@tryonhistorymuseum.org>",to:email,subject,html
+        }));
+        return sendData?.id;
       }
-
-      const { data: linkData, error: linkError } = await supabase.auth.admin.generateLink({
-        type: "recovery",
-        email,
-        options: {
-          redirectTo: "https://www.tryonhistorymuseum.org/auth/callback?next=/member/set-password",
-        },
-      });
-      if (!linkError) setupLink = linkData?.properties?.action_link || null;
-      else console.error("[admin-members] generateLink error:", linkError.message);
-    } catch (error) {
-      console.error("[admin-members] auth setup error:", error.message);
-    }
-
-    const { subject, html } = welcomeEmail({
-      firstName: data.first_name,
-      expirationDate: formatDate(data.expiration_date || data.renewal_due_date),
-      amount: amt,
-      paymentDate: formatDate(pDate),
-      setupLink,
-    });
-
-    try {
-      const resend = new Resend(process.env.RESEND_API_KEY);
-      const { data: sendData, error: sendError } = await resend.emails.send({
-        from: "Tryon History Museum <info@tryonhistorymuseum.org>",
-        to: memberFields.email.trim(),
-        subject,
-        html,
-      });
-      welcomeEmailSent = !sendError;
+      const created=await supabase.auth.admin.createUser({email,email_confirm:false,
+        user_metadata:{first_name:data.first_name,last_name:data.last_name}});
+      if(created.data?.user && !created.error){
+        await sendSetup(supabase,created.data.user,data,deliver);
+      }else{
+        // Preserve the receipt without resetting an existing login.
+        await deliver(null,null);
+        warning="Review the member’s existing login before sending a setup invitation.";
+      }
+      welcomeEmailSent=Boolean(sendData?.id);
       if (sendError) warning = "The member was created, but the welcome email and receipt could not be sent.";
       await supabase.from("email_log").insert({
         member_id: data.id,

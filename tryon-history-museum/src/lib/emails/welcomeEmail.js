@@ -1,7 +1,7 @@
 /**
  * Welcome Email — sent to new members after their first Stripe payment.
  */
-export function welcomeEmail({ firstName, expirationDate, amount, paymentDate, setupLink }) {
+export function welcomeEmail({ firstName, expirationDate, amount, paymentDate, setupLink, setupDeadline }) {
   const amountFormatted = amount != null
     ? `$${Number(amount).toFixed(2)}`
     : "$50.00";
@@ -83,13 +83,13 @@ export function welcomeEmail({ firstName, expirationDate, amount, paymentDate, s
             <table cellpadding="0" cellspacing="0">
               <tr>
                 <td style="background:#C4A35A;padding:14px 32px;">
-                  <a href="${setupLink || 'https://www.tryonhistorymuseum.org/member/set-password'}" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:bold;color:#1A1311;text-decoration:none;letter-spacing:0.08em;text-transform:uppercase;">
-                    Set Your Password →
+                  <a href="${setupLink || 'https://www.tryonhistorymuseum.org/login'}" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:bold;color:#1A1311;text-decoration:none;letter-spacing:0.08em;text-transform:uppercase;">
+                    ${setupLink?"Set Your Password":"Member Login"} →
                   </a>
                 </td>
               </tr>
             </table>
-            <p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:rgba(26,19,17,0.45);line-height:1.6;margin:12px 0 0;">This link is valid for 24 hours and can only be used once.</p>
+            <p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:rgba(26,19,17,0.45);line-height:1.6;margin:12px 0 0;">${setupDeadline?"This single-use link expires in 24 hours, on "+setupDeadline+". If it expires, open it and select Request a new link.":setupLink?"Use this one-time link promptly.":"Already have a password? Sign in with your email."}</p>
             <p style="font-family:Georgia,serif;font-size:15px;color:#1A1311;line-height:1.7;margin:28px 0 0;">
               Warmly,<br />The Tryon History Museum Team
             </p>
@@ -113,3 +113,4 @@ export function welcomeEmail({ firstName, expirationDate, amount, paymentDate, s
     `.trim(),
   };
 }
+

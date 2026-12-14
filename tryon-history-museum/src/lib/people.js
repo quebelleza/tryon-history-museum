@@ -1,3 +1,4 @@
+import {lastSetup} from "./setupWindow.mjs";
 import { directory, memberView, loginOptions } from "./peopleRules.mjs";
 
 async function readPages(load) {
@@ -28,9 +29,11 @@ export async function people(db, includeOptions=false) {
   const rows = directory(members,volunteers,users);
   if (includeOptions) {
     const lookup = loginOptions(members,users);
+    const byId=new Map(users.map(u=>[u.id,u]));
     for (const row of rows) {
       if (row.member && (!row.member.auth_user_id || (row.user && (!row.user.last_sign_in_at || !row.user.email_confirmed_at))))
         row.setup = lookup(row.member);
+      if(row.member)row.invitation=lastSetup(row.user || byId.get(row.setup?.id),row.member.id);
     }
   }
   return rows;
