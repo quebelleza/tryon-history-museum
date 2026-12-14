@@ -33,12 +33,6 @@ export async function updateSession(request) {
   const role = user?.app_metadata?.role;
   const hasAdminAccess = role === "admin" || role === "board_member";
 
-  // Debug: log on /admin and /login routes (remove once confirmed working)
-  if (request.nextUrl.pathname.startsWith("/admin") || request.nextUrl.pathname === "/login") {
-    console.log("[admin-debug] path:", request.nextUrl.pathname);
-    console.log("[admin-debug] user:", !!user, "| app_metadata:", JSON.stringify(user?.app_metadata), "| hasAdminAccess:", hasAdminAccess);
-  }
-
   // --- Admin routes: only admin or board_member role allowed ---
   if (request.nextUrl.pathname.startsWith("/admin") && !hasAdminAccess) {
     const url = request.nextUrl.clone();
@@ -69,3 +63,4 @@ export async function updateSession(request) {
 
   return supabaseResponse;
 }
+

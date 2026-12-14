@@ -7,11 +7,11 @@ export const metadata = {
 };
 
 export default async function AdminLayout({ children }) {
-  const { role } = await verifyAdmin();
+  const { role,canFinance } = await verifyAdmin();
   return (
     <div className="flex min-h-screen" style={{ background: "#F5F0EB" }}>
-      <AdminSidebar role={role} />
-      <div className="flex-1 ml-0 lg:ml-[256px]">
+      <AdminSidebar role={role} canFinance={canFinance} />
+      <div className="flex-1 min-w-0">
         {/* Top header bar */}
         <div
           className="flex items-center justify-between px-8 py-3"
@@ -36,3 +36,4 @@ export default async function AdminLayout({ children }) {
     </div>
   );
 }
+

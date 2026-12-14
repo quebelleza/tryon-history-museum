@@ -1,3 +1,4 @@
+import { memberRows } from "@/lib/people";
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -27,13 +28,10 @@ export async function POST(request) {
 
   const supabase = createAdminClient();
 
-  const { data: member, error } = await supabase
-    .from("members")
-    .select("id, first_name, email, membership_tier, renewal_due_date")
-    .eq("id", member_id)
-    .single();
+  const member = (await memberRows(supabase)).find(m=>m.id===member_id);
+  if (member?.service) return NextResponse.json({error:"Active through service. No reminder needed."},{status:409});
 
-  if (error || !member) {
+  if (!member) {
     return NextResponse.json({ error: "Member not found" }, { status: 404 });
   }
 
@@ -79,3 +77,4 @@ export async function POST(request) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
+

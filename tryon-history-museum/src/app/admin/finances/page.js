@@ -8,11 +8,12 @@ export const metadata = {
 };
 
 export default async function AdminFinancesPage() {
-  const { isAdmin } = await verifyAdmin();
-  if (!isAdmin) redirect("/admin/dashboard");
+  const { canFinance } = await verifyAdmin();
+  if (!canFinance) redirect("/admin/dashboard");
   return (
     <Suspense>
       <AdminFinancesSection />
     </Suspense>
   );
 }
+

@@ -6,8 +6,8 @@ import { buildFinanceReport, financeDetailCsv, financeSummaryCsv } from "@/lib/f
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function GET(request) {
-  const { isAdmin } = await verifyAdmin();
-  if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  const { canFinance } = await verifyAdmin();
+  if (!canFinance) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
 
   const { searchParams } = new URL(request.url);
   const today = new Date();
@@ -74,3 +74,4 @@ export async function GET(request) {
 
   return NextResponse.json({ from, to, ...report }, { headers: { "Cache-Control": "no-store" } });
 }
+

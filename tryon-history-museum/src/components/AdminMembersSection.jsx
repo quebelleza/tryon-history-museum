@@ -70,7 +70,7 @@ export default function AdminMembersSection() {
   const searchParams = useSearchParams();
   const [search, setSearch] = useState(() => searchParams.get("search") || "");
   const [statusFilter, setStatusFilter] = useState(() => searchParams.get("status") || "");
-  const [tierFilter, setTierFilter] = useState(() => searchParams.get("tier") || "");
+
   const [donorFilter, setDonorFilter] = useState(() => searchParams.get("donorClass") || "");
   const [sendingReminder, setSendingReminder] = useState(null);
   const [sortBy, setSortBy] = useState("last_name");
@@ -84,7 +84,7 @@ export default function AdminMembersSection() {
     const params = new URLSearchParams();
     if (search) params.set("search", search);
     if (statusFilter) params.set("status", statusFilter);
-    if (tierFilter) params.set("tier", tierFilter);
+
     if (donorFilter) params.set("donorClass", donorFilter);
     params.set("sortBy", sortBy);
     params.set("sortDir", sortDir);
@@ -97,7 +97,7 @@ export default function AdminMembersSection() {
     setTotalPages(data.totalPages || 1);
     if (data.role) setRole(data.role);
     setLoading(false);
-  }, [search, statusFilter, tierFilter, donorFilter, sortBy, sortDir, page]);
+  }, [search, statusFilter, donorFilter, sortBy, sortDir, page]);
 
   useEffect(() => {
     fetchMembers();
@@ -106,7 +106,7 @@ export default function AdminMembersSection() {
   // Reset to page 1 when filters change
   useEffect(() => {
     setPage(1);
-  }, [search, statusFilter, tierFilter, donorFilter]);
+  }, [search, statusFilter, donorFilter]);
 
   function toggleSort(col) {
     if (sortBy === col) {
@@ -181,7 +181,7 @@ export default function AdminMembersSection() {
           >
             Export CSV
           </a>
-          <Link
+          {isAdmin && <Link
             href="/admin/members/new"
             className="inline-block font-body text-[12px] font-semibold uppercase no-underline transition-all hover:brightness-110"
             style={{
@@ -192,7 +192,7 @@ export default function AdminMembersSection() {
             }}
           >
             + Add Member
-          </Link>
+          </Link>}
         </div>
       </div>
 
@@ -217,15 +217,6 @@ export default function AdminMembersSection() {
           <option value="expiring_soon">Expiring Soon</option>
           <option value="expired">Expired</option>
           <option value="pending">Pending</option>
-        </select>
-        <select
-          value={tierFilter}
-          onChange={(e) => setTierFilter(e.target.value)}
-          className="font-body text-[13px] px-3 py-2.5 outline-none cursor-pointer"
-          style={selectStyle}
-        >
-          <option value="">All Tiers</option>
-          <option value="individual">Individual</option>
         </select>
         <select
           value={donorFilter}
@@ -253,10 +244,10 @@ export default function AdminMembersSection() {
               {[
                 { key: "last_name", label: "Name" },
                 { key: "email", label: "Email" },
-                { key: "membership_tier", label: "Tier" },
+                { key: "membership_tier", label: "Membership" },
                 { key: "donor_class", label: "Donor Level" },
                 { key: "status", label: "Status" },
-                { key: "last_payment_date", label: "Last Payment" },
+                { key: "last_payment_date", label: isAdmin ? "Last Payment" : "Service" },
                 { key: "renewal_due_date", label: "Renewal Due" },
                 { key: null, label: "Actions" },
               ].map((col) => (
@@ -299,7 +290,7 @@ export default function AdminMembersSection() {
                     {m.email}
                   </td>
                   <td className="px-4 py-3 font-body text-[13px]" style={{ color: "rgba(26,19,17,0.6)" }}>
-                    {tierLabel(m.membership_tier)}
+                    {m.service || "Annual"}
                   </td>
                   <td className="px-4 py-3 font-body text-[13px]" style={{ color: donorLevelLabel(m.donor_class || m.donor_level) !== "—" ? GOLD_ACCENT : "rgba(26,19,17,0.6)" }}>
                     {donorLevelLabel(m.donor_class || m.donor_level)}
@@ -308,12 +299,12 @@ export default function AdminMembersSection() {
                     <StatusBadge status={m.status} />
                   </td>
                   <td className="px-4 py-3 font-body text-[12px] whitespace-nowrap" style={{ color: "rgba(26,19,17,0.6)" }}>
-                    {m.last_payment_amount != null && m.last_payment_date
+                    {!isAdmin ? m.service || "—" : m.last_payment_amount != null && m.last_payment_date
                       ? <span>${parseFloat(m.last_payment_amount).toFixed(0)} <span style={{ color: "rgba(26,19,17,0.3)" }}>·</span> {fmtShortDate(m.last_payment_date)}</span>
                       : "—"}
                   </td>
                   <td className="px-4 py-3 font-body text-[13px] font-semibold whitespace-nowrap" style={{ color: renewalColor(m.renewal_due_date || m.expiration_date) }}>
-                    {fmtShortDate(m.renewal_due_date || m.expiration_date) || <span style={{ color: "rgba(26,19,17,0.3)", fontWeight: "normal" }}>—</span>}
+                    {m.service ? "Covered by service" : fmtShortDate(m.renewal_due_date || m.expiration_date) || <span style={{ color: "rgba(26,19,17,0.3)", fontWeight: "normal" }}>—</span>}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
@@ -324,7 +315,7 @@ export default function AdminMembersSection() {
                       >
                         View
                       </Link>
-                      {(m.status === "expiring_soon" || m.status === "expired") && (
+                      {isAdmin && (m.status === "expiring_soon" || m.status === "expired") && (
                         <button
                           onClick={() => handleSendReminder(m.id)}
                           disabled={sendingReminder === m.id}
@@ -390,3 +381,4 @@ export default function AdminMembersSection() {
     </div>
   );
 }
+

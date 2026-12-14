@@ -1,3 +1,5 @@
+import {memberView} from "@/lib/peopleRules.mjs";
+import { people, memberRows } from "@/lib/people";
 import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -9,14 +11,15 @@ export async function GET(request, { params }) {
   const supabase = createAdminClient();
   const { id } = await params;
 
-  // Get member
-  const { data: member, error: memberError } = await supabase
-    .from("members")
-    .select("*")
-    .eq("id", id)
-    .single();
-
-  if (memberError) return NextResponse.json({ error: memberError.message }, { status: 404 });
+  const row = (await people(supabase,isAdmin)).find(r=>r.member && String(r.member.id)===id);
+  if (!row) return NextResponse.json({error:"Member not found."},{status:404});
+  const member=memberView(row,isAdmin);
+  const meta=row.user?.app_metadata || {};
+  const account=isAdmin ? {
+    id:row.user?.id || null, login:row.user?.email || "", setup:row.setup || null,
+    missing:Boolean(row.member.auth_user_id && !row.user),role:meta.role || "member",
+    finance:meta.thm_finance===true,live:process.env.VERCEL_ENV==="production",email:row.member.email
+  } : null;
 
   // Board members cannot view payment records
   let payments = [];
@@ -37,7 +40,7 @@ export async function GET(request, { params }) {
     .order("assigned_date", { ascending: false });
 
   return NextResponse.json({
-    member,
+    member,account,
     payments,
     assignments: assignments || [],
     role,
@@ -52,27 +55,13 @@ export async function PATCH(request, { params }) {
   const { id } = await params;
   const body = await request.json();
 
-  // Board members can only update member_label
-  if (isBoardMember) {
-    const allowed = {};
-    if (body.member_label !== undefined) allowed.member_label = body.member_label;
-    if (Object.keys(allowed).length === 0) {
-      return NextResponse.json(
-        { error: "You don't have permission to perform this action. Please contact the Museum Administrator." },
-        { status: 403 }
-      );
-    }
-    const { data, error } = await supabase
-      .from("members")
-      .update(allowed)
-      .eq("id", id)
-      .select()
-      .single();
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ member: data });
-  }
+  if (!isAdmin) return NextResponse.json({error:"Administrator access required."},{status:403});
+  const recordStatus = body.record_status;
+  delete body.record_status;
+  for (const field of ["id","auth_user_id","status","service","member_label","unsubscribe_hash"]) delete body[field];
 
-  const { data, error } = await supabase
+  if (["active","expired","expiring_soon","pending"].includes(recordStatus)) body.status=recordStatus;
+  const { error } = await supabase
     .from("members")
     .update(body)
     .eq("id", id)
@@ -81,7 +70,7 @@ export async function PATCH(request, { params }) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  return NextResponse.json({ member: data });
+  return NextResponse.json({ member: (await memberRows(supabase,true)).find(m=>String(m.id)===id) });
 }
 
 export async function DELETE(request, { params }) {
@@ -102,3 +91,4 @@ export async function DELETE(request, { params }) {
 
   return NextResponse.json({ success: true });
 }
+

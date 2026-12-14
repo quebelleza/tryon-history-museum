@@ -1,3 +1,4 @@
+import { memberRows } from "@/lib/people";
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
@@ -26,31 +27,18 @@ export async function GET(request) {
   const page = parseInt(searchParams.get("page") || "1", 10);
   const perPage = 25;
 
-  let query = supabase.from("members").select("*", { count: "exact" });
-
-  if (search) {
-    query = query.or(
-      `first_name.ilike.%${search}%,last_name.ilike.%${search}%,email.ilike.%${search}%`
-    );
-  }
-  if (status) query = query.eq("status", status);
-  if (tier) query = query.eq("membership_tier", tier);
-  if (donorClass) query = query.eq("donor_class", donorClass);
-
-
-  query = query.order(sortBy, { ascending: sortDir === "asc" });
-  query = query.range((page - 1) * perPage, page * perPage - 1);
-
-  const { data, count, error } = await query;
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  // Backfill last_payment fields from membership_payments for members missing them
-  const members = data || [];
+  const admin = role === "admin";
+  const rows = (await memberRows(supabase,admin)).filter(m =>
+    (!search || [m.first_name,m.last_name,m.email].some(x=>x?.toLowerCase().includes(search.toLowerCase()))) &&
+    (!status || m.status===status) && (!tier || m.membership_tier===tier) &&
+    (!donorClass || m.donor_class===donorClass));
+  const count = rows.length;
+  rows.sort((a,b)=>String(a[sortBy]??"").localeCompare(String(b[sortBy]??""),"en",{numeric:true,sensitivity:"base"})*(sortDir==="asc"?1:-1));
+  const members = rows.slice((page-1)*perPage,page*perPage);
   const needBackfill = members.filter(
     (m) => m.last_payment_date == null || m.last_payment_amount == null
   );
-  if (needBackfill.length > 0) {
+  if (admin && needBackfill.length > 0) {
     const ids = needBackfill.map((m) => m.id);
     const { data: payments } = await supabase
       .from("membership_payments")
@@ -85,7 +73,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const { hasAdminAccess } = await verifyAdmin();
+  const { isAdmin:hasAdminAccess } = await verifyAdmin();
   if (!hasAdminAccess) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
 
   const supabase = createAdminClient();
@@ -103,12 +91,14 @@ export async function POST(request) {
     send_welcome_email,
     ...memberFields
   } = body;
+  delete memberFields.auth_user_id;
 
   const amt = parseFloat(payment_amount) || 0;
   const pDate = payment_date || new Date().toISOString().split("T")[0];
   const pType = payment_type || "new_member";
 
   if (send_welcome_email === true) {
+    if(process.env.VERCEL_ENV!=="production")return NextResponse.json({error:"Welcome emails are available only on the live site."},{status:403});
     if (typeof memberFields.email !== "string" || !memberFields.email.trim()) {
       return NextResponse.json({ error: "An email address is required to send the welcome email and receipt." }, { status: 400 });
     }
@@ -257,3 +247,4 @@ export async function POST(request) {
 
   return NextResponse.json({ member: data, welcomeEmailSent, warning });
 }
+

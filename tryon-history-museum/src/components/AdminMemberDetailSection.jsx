@@ -1,5 +1,6 @@
 "use client";
 
+import AccountLogin from "./AccountLogin";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -93,12 +94,7 @@ export default function AdminMemberDetailSection({ memberId }) {
   const [deletePaymentSaving, setDeletePaymentSaving] = useState(false);
   const [deletePaymentMsg, setDeletePaymentMsg] = useState(null);
 
-  // Permissions section (admin only)
-  const [permRole, setPermRole] = useState("member");
-  const [permSaving, setPermSaving] = useState(false);
-  const [permSaved, setPermSaved] = useState(false);
-  const [showPermConfirm, setShowPermConfirm] = useState(false);
-
+  const [account,setAccount]=useState(null);
   const isAdmin = role === "admin";
   const isBoardMember = role === "board_member";
 
@@ -111,6 +107,7 @@ export default function AdminMemberDetailSection({ memberId }) {
       }
       const data = await res.json();
       setMember(data.member);
+      setAccount(data.account);
       setPayments(data.payments || []);
       setAssignments(data.assignments || []);
       setRole(data.role || null);
@@ -145,7 +142,7 @@ export default function AdminMemberDetailSection({ memberId }) {
       membership_start_date: startVal,
       address: addrVal,
     };
-    const body = isBoardMember ? { member_label: cleaned.member_label } : cleaned;
+    const body = cleaned;
     const res = await fetch(`/api/admin/members/${memberId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -154,6 +151,10 @@ export default function AdminMemberDetailSection({ memberId }) {
     if (res.ok) {
       const data = await res.json();
       setMember((prev) => ({ ...prev, ...data.member }));
+      if(account && data.member.email!==account.email){
+        const refreshed=await fetch("/api/admin/members/"+memberId,{cache:"no-store"});
+        setAccount(refreshed.ok?(await refreshed.json()).account:null);
+      }
       setSaved(true);
     }
     setSaving(false);
@@ -238,24 +239,6 @@ export default function AdminMemberDetailSection({ memberId }) {
     setDeletePaymentSaving(false);
   }
 
-  async function handlePermSave() {
-    if (permRole === "admin" && !showPermConfirm) {
-      setShowPermConfirm(true);
-      return;
-    }
-    setPermSaving(true);
-    setShowPermConfirm(false);
-    const res = await fetch("/api/admin/promote", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ auth_user_id: member.auth_user_id, role: permRole }),
-    });
-    if (res.ok) {
-      setPermSaved(true);
-    }
-    setPermSaving(false);
-  }
-
   if (loading) {
     return (
       <div className="p-10">
@@ -275,7 +258,7 @@ export default function AdminMemberDetailSection({ memberId }) {
     );
   }
 
-  // For board_member: display values read-only except member_label
+  // For board_member: display values read-only
   const ro = isBoardMember;
 
   return (
@@ -298,12 +281,12 @@ export default function AdminMemberDetailSection({ memberId }) {
             {member.first_name} {member.last_name}
           </h1>
           <div className="mt-2">
-            <StatusBadge status={member.status} />
+            <StatusBadge status={member.status} /> {member.service && "Active through "+member.service.toLowerCase()+" service"}
           </div>
         </div>
         <div className="flex gap-3">
           <button
-            onClick={handleSave}
+            hidden={!isAdmin} onClick={handleSave}
             disabled={saving}
             className="font-body text-[12px] font-semibold uppercase cursor-pointer transition-all hover:brightness-110 disabled:opacity-50"
             style={{
@@ -319,28 +302,10 @@ export default function AdminMemberDetailSection({ memberId }) {
         </div>
       </div>
 
-      {/* Member Label — always editable by both roles */}
-      <div className="p-6 md:p-8 mb-6" style={{ background: "#FFFDF9", border: "1px solid rgba(196,163,90,0.15)" }}>
-        <div className="font-body text-[11px] uppercase mb-4 font-semibold" style={{ letterSpacing: "0.15em", color: GOLD_ACCENT }}>
-          Member Label
-        </div>
-        <div className="max-w-[280px]">
-          <select
-            value={member.member_label || "member"}
-            onChange={(e) => handleChange("member_label", e.target.value)}
-            className="w-full font-body text-sm px-3 py-2 outline-none cursor-pointer"
-            style={fieldStyle}
-          >
-            <option value="member">Member</option>
-            <option value="gillette">Gillette</option>
-            <option value="simone">Simone</option>
-            <option value="pacolet">Pacolet</option>
-            <option value="fitzgerald">Fitzgerald</option>
-            <option value="board_member">Board Member</option>
-          </select>
-        </div>
-      </div>
-
+      {isAdmin && account && <AccountLogin key={account.email} account={account} id={member.id}
+        name={[member.first_name,member.last_name].filter(Boolean).join(" ")} live={account.live}
+        blocked={(member.email||"")!==(account.email||"")?"Save the new email address before managing this login.":null}/>}
+      <a className="inline-block mb-5 underline" href={"/admin/people?id="+member.id}>View service and permissions →</a>
       {/* Member fields — editable for admin, read-only for board_member */}
       <div className="p-6 md:p-8 mb-6" style={{ background: "#FFFDF9", border: "1px solid rgba(123,45,38,0.08)" }}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -370,21 +335,15 @@ export default function AdminMemberDetailSection({ memberId }) {
             <input type="text" readOnly={ro} value={member.phone || ""} onChange={(e) => handleChange("phone", formatPhone(e.target.value))} className="w-full font-body text-sm px-3 py-2 outline-none" style={ro ? readOnlyStyle : fieldStyle} placeholder="(828) 555-1234" />
           </div>
           <div>
-            <label className={labelCls} style={labelStyle}>Membership Tier</label>
-            {ro ? (
-              <input type="text" readOnly value={tierLabel(member.membership_tier)} className="w-full font-body text-sm px-3 py-2 outline-none" style={readOnlyStyle} />
-            ) : (
-              <select value={member.membership_tier || "individual"} onChange={(e) => handleChange("membership_tier", e.target.value)} className="w-full font-body text-sm px-3 py-2 outline-none cursor-pointer" style={fieldStyle}>
-                <option value="individual">Individual</option>
-              </select>
-            )}
+            <label className={labelCls} style={labelStyle}>Membership</label>
+            <p>{member.service ? member.service+" service" : "Annual · $50"}</p>
           </div>
           <div>
-            <label className={labelCls} style={labelStyle}>Status</label>
+            <label className={labelCls} style={labelStyle}>{member.service ? "Status outside service" : "Status"}</label>
             {ro ? (
               <input type="text" readOnly value={tierLabel(member.status)} className="w-full font-body text-sm px-3 py-2 outline-none" style={readOnlyStyle} />
             ) : (
-              <select value={member.status || "active"} onChange={(e) => handleChange("status", e.target.value)} className="w-full font-body text-sm px-3 py-2 outline-none cursor-pointer" style={fieldStyle}>
+              <select value={member.record_status || "pending"} onChange={(e) => handleChange("record_status", e.target.value)} className="w-full font-body text-sm px-3 py-2 outline-none cursor-pointer" style={fieldStyle}>
                 <option value="active">Active</option>
                 <option value="expiring_soon">Expiring Soon</option>
                 <option value="expired">Expired</option>
@@ -746,60 +705,8 @@ export default function AdminMemberDetailSection({ memberId }) {
         </div>
       )}
 
-      {/* Permissions section — admin only, and only if member has an auth_user_id */}
-      {isAdmin && member.auth_user_id && (
-        <div className="p-6 md:p-8 mb-6" style={{ background: "#FFFDF9", border: "1px solid rgba(27,42,74,0.12)" }}>
-          <div className="font-body text-[11px] uppercase mb-4 font-semibold" style={{ letterSpacing: "0.15em", color: "#1B2A4A" }}>
-            Permissions
-          </div>
-          <div className="flex flex-wrap items-end gap-4">
-            <div>
-              <label className={labelCls} style={labelStyle}>Role</label>
-              <select
-                value={permRole}
-                onChange={(e) => { setPermRole(e.target.value); setPermSaved(false); setShowPermConfirm(false); }}
-                className="font-body text-sm px-3 py-2 outline-none cursor-pointer"
-                style={fieldStyle}
-              >
-                <option value="member">Member</option>
-                <option value="board_member">Board Member</option>
-                <option value="admin">Admin</option>
-              </select>
-            </div>
-            <button
-              onClick={handlePermSave}
-              disabled={permSaving}
-              className="font-body text-[12px] font-semibold uppercase cursor-pointer transition-all hover:brightness-110 disabled:opacity-50"
-              style={{ letterSpacing: "0.1em", color: "#FFFDF9", background: "#1B2A4A", padding: "10px 22px", border: "none" }}
-            >
-              {permSaving ? "Saving…" : permSaved ? "Role Updated ✓" : "Save Permission Change"}
-            </button>
-          </div>
-          {showPermConfirm && (
-            <div className="mt-4 p-4" style={{ background: "rgba(123,45,38,0.05)", border: "1px solid rgba(123,45,38,0.15)" }}>
-              <p className="font-body text-[13px] mb-3" style={{ color: DEEP_RED }}>
-                Admin access grants full control over all museum data. Are you sure?
-              </p>
-              <div className="flex gap-3">
-                <button
-                  onClick={handlePermSave}
-                  className="font-body text-[11px] font-semibold uppercase cursor-pointer"
-                  style={{ letterSpacing: "0.08em", color: "#FFFDF9", background: DEEP_RED, padding: "8px 18px", border: "none" }}
-                >
-                  Confirm
-                </button>
-                <button
-                  onClick={() => setShowPermConfirm(false)}
-                  className="font-body text-[11px] uppercase cursor-pointer"
-                  style={{ letterSpacing: "0.08em", color: "rgba(26,19,17,0.5)", background: "transparent", border: "1px solid rgba(26,19,17,0.15)", padding: "8px 18px" }}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+
     </div>
   );
 }
+
