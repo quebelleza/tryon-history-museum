@@ -1,3 +1,6 @@
+import {loadWorkspace} from "@/lib/loadWorkspace.mjs";
+import GrantFiles from "./GrantFiles";
+import {grantDetails} from "@/lib/treasurer.mjs";
 import {questions} from "@/lib/financeArchive";
 import {randomUUID} from "node:crypto";
 import {redirect} from "next/navigation";
@@ -11,13 +14,6 @@ const money=v=>(v/100).toLocaleString("en-US",{style:"currency",currency:"USD"})
 const button="bg-[#73342B] text-white px-4 py-2";
 const block="bg-[#FFFDF9] p-6 space-y-4";
 const title="font-display text-2xl";
-async function loadWorkspace(store){
-  const {data,error}=await store.list("workspace",{limit:1,sortBy:{column:"name",order:"desc"}});
-  if(error)throw Error();
-  if(!data.length)return {version:0,done:{},bills:[],grants:[]};
-  const file=await store.download("workspace/"+data[0].name);
-  return JSON.parse(await file.data.text());
-}
 async function setup(){
   "use server";
   if(!(await verifyAdmin()).canFinance)redirect("/admin/dashboard");
@@ -49,8 +45,8 @@ async function save(form){
   revalidatePath(path);
   redirect(path+"?"+new URLSearchParams({month:input.month,message}));
 }
-function Field({label,name,type="text",value}){
-  return <label className="block">{label}<input className="block w-full p-2 border bg-white" required name={name} type={type} defaultValue={value} maxLength={120} step={type==="number"?"0.01":undefined} min={type==="number"?0:undefined}/></label>;
+function Field({label,name,type="text",value,required=true}){
+  return <label className="block">{label}<input className="block w-full p-2 border bg-white" required={required} name={name} type={type} defaultValue={value} maxLength={120} step={type==="number"?"0.01":undefined} min={type==="number"?0:undefined}/></label>;
 }
 export default async function Treasurer({searchParams}){
   if(!(await verifyAdmin()).canFinance)redirect("/admin/dashboard");
@@ -82,9 +78,14 @@ export default async function Treasurer({searchParams}){
     </form>;
   }
   function editor(kind,g){
+    const details=grantDetails(g);
     return <form key={state.version} action={save} className="grid sm:grid-cols-2 gap-4 py-4">
       {hidden(kind,g?.id)}
-      <Field name="name" label={kind==="bill"?"Bill name":"Grant or fund"} value={g?.name}/>
+      {kind==="bill" ? <Field name="name" label="Bill name" value={g?.name}/> : <>
+        <Field name="funder" label="Funder (optional for restricted funds)" value={details.funder} required={false}/>
+        <Field name="name" label="Grant or fund name" value={details.name}/>
+        <Field name="number" label="Grant number (optional)" value={details.number} required={false}/>
+      </>}
       <Field name="owner" label="Responsible person" value={g?.owner}/>
       <Field name="due" type="date" label={kind==="bill"?"First due date":"Next reporting deadline"} value={g?.due}/>
       <Field name="amount" type="number" label={kind==="bill"?"Expected monthly cost ($)":"Award or allocation ($)"} value={g?g.amount/100:""}/>
@@ -94,7 +95,7 @@ export default async function Treasurer({searchParams}){
     </form>;
   }
   const bills=state.bills.filter(b=>b.start.slice(0,7)<=month && (!b.stop||month<b.stop)).sort((a,b)=>dueDate(a,month).localeCompare(dueDate(b,month)));
-  const messages=new Map([["saved","Changes saved."],["invalid","Check amounts, dates and duplicate bill names."],["conflict","The workspace changed. Review the latest version and try again."],["failed","Could not confirm the save. Reload before retrying."]]);
+  const messages=new Map([["saved","Changes saved."],["invalid","Check amounts, dates, duplicate bills and grant details. Enter a funder when using a grant number."],["conflict","The workspace changed. Review the latest version and try again."],["failed","Could not confirm the save. Reload before retrying."]]);
   const unpaid=bills.filter(b=>!state.done[month+"/"+b.id]);
   const completed=checklist.filter((_,i)=>state.done[month+"/task"+i]).length;
   const due=state.grants.filter(g=>Date.parse(g.due)-Date.parse(today)<=7*86400000);
@@ -147,12 +148,17 @@ export default async function Treasurer({searchParams}){
     </div>
     <section id="grants" className={block}><h2 className={title}>Grants and restricted funds · Current balances</h2>
       <p>These running totals apply across all months. Check restrictions against the original award before spending.</p>
-      {[...state.grants].sort((a,b)=>a.due.localeCompare(b.due)).map(g=><div className="border-t py-3" key={g.id}>
-        <b>{g.name} · {g.owner}</b><p>Report due {reminder(g.due)}</p>
+      {[...state.grants].sort((a,b)=>a.due.localeCompare(b.due)).map(record=>{
+        const g=grantDetails(record);
+        return <div className="border-t py-4 space-y-1" key={g.id}>
+        <h3 className="font-semibold">{g.name}</h3>
+        <p>{[g.funder,g.number && "Grant #"+g.number].filter(Boolean).join(" · ")}</p>
+        <p>{g.owner} · Report due {reminder(g.due)}</p>
         <p>Award {money(g.amount)} · Received {money(g.received)} · Spent {money(g.spent)}</p>
         <p>Received funds left {money(g.received-g.spent)} · Award left {money(g.amount-g.spent)}</p>
-        <details><summary className="cursor-pointer underline">Update totals or deadline</summary>{editor("grant",g)}</details>
-      </div>)}
+        <details><summary className="cursor-pointer underline">Edit details, totals or deadline</summary>{editor("grant",g)}</details>
+        <GrantFiles grant={g.id}/>
+      </div>})}
       <details><summary className="cursor-pointer">Add a grant or restricted fund</summary>{editor("grant")}</details>
     </section>
   </main>;
