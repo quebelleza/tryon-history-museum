@@ -2,7 +2,16 @@
 
 This stage collects confirmed newsletter subscribers. It does not send campaigns or create a newsletter editor.
 
-## Deploy in this order
+## Upgrading the current Museum site
+
+1. Verify migrations 015 and 018 are already installed. Apply only [020_newsletter_interests.sql](../supabase/migrations/020_newsletter_interests.sql) once in the Museum Supabase SQL editor before deploying this release. It makes no automatic enrollments. Keep the existing Resend, Turnstile and Supabase environment variables.
+2. Deploy to production. Confirm the seal at /images/brand/newsletter-seal.jpg loads, Resend click tracking is off, and the sending allowance covers the eligible count plus tests. Check the website signup and event-only signup with Museum-controlled inboxes.
+3. In Admin → Email List → Invite Subscribers, send a test to your own account. Test links are deliberately inactive. For an end-to-end check use a single authorized, unused Museum inbox in production. Opening the invitation should leave it pending. Select interests, confirm and check the topic export. Test the preferences and unsubscribe links.
+4. Use an active, permission-based export with an Email column. Exclude suppressed and bounced contacts at the source. Review the counts and eligible addresses. A new upload replaces the staged list. No recipient is contacted during review. The approval checkbox and final send confirmation start distribution.
+5. Keep the tab open. The browser requests ten invitations at a time. Pause takes effect between batches. If interrupted, review the same file again. Existing members, pending, subscribed and unsubscribed addresses are excluded. Check ambiguous failures in Resend before retrying. A pending recipient with an expired link can request a fresh confirmation from the website.
+6. Interest filters match any selected interest once per subscribed address. Existing records without choices stay unclassified. Use both preferences_url and unsubscribe_url in future mailings. Treat exports as private because these links authorize changes. General directory exports can contain pending and unsubscribed records.
+
+## Initial newsletter setup (new installations only)
 
 1. In the museum's Supabase project, open SQL Editor and run `supabase/migrations/015_newsletter.sql` once. This creates a separate subscriber table and three server-only functions. It does not alter members or existing contact forms.
 2. Keep these existing Vercel Production environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, and `TURNSTILE_SECRET_KEY`. No new secret is required. Never expose the service role or secret keys with a NEXT_PUBLIC prefix.
@@ -37,7 +46,7 @@ Add an admin-only editor/preview, test sends, delivery queue, provider bounce/co
 
 ## Tests
 
-`node --test --test-isolation=none tests/newsletter.test.mjs tests/newsletter-database.test.mjs tests/contact.test.cjs`
+`node --test tests/newsletter*.mjs tests/contact.test.cjs`
 
 The database test uses an isolated in-memory PostgreSQL instance (PGlite). It does not access the museum's production database or send email.
 
