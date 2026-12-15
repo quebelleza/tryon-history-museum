@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { randomBytes } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildEmailList, applyEmailListFilters } from "@/lib/email-list";
@@ -30,27 +30,47 @@ export async function GET(request) {
   }
 
   const filtered = applyEmailListFilters(rows, {
+    topics: searchParams.get("topics") || "",
     search: searchParams.get("search") || "",
     source: searchParams.get("source") || "",
     status: searchParams.get("status") || "",
   });
 
-  // Newsletter rows store only a hash of the unsubscribe token, so the raw
-  // token can't be recovered. Each export mints a fresh token and stores its
-  // hash — matching the "use your most recent email" rotation the unsubscribe
-  // flow already expects. Member tokens are stored raw, so no rotation needed.
-  const newsletters = filtered.filter((r) => r.source === "newsletter" && r.status !== "unsubscribed");
-  const unsubUrls = new Map();
-  await Promise.all(
-    newsletters.map(async (r) => {
-      const raw = randomBytes(32).toString("hex");
-      const { error } = await supabase
-        .from("newsletter_subscribers")
-        .update({ unsubscribe_hash: hashToken(raw) })
-        .eq("email", r.email);
-      if (!error) unsubUrls.set(r.email, `${ORIGIN}/newsletter/unsubscribe#${raw}`);
-    })
+  // Separate export links keep the original invitation/decline link valid.
+  // Bind each URL to the current subscription so another export is idempotent.
+  const newsletters = filtered.filter(
+    (r) => r.source === "newsletter" && r.status === "subscribed",
   );
+  const unsubUrls = new Map();
+  for (let i = 0; i < newsletters.length; i += 15) {
+    const saved = await Promise.all(
+      newsletters.slice(i, i + 15).map(async (r) => {
+        if (!r.newsletter_hash) return false;
+        const raw = createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY)
+          .update("mail-export:" + r.newsletter_hash)
+          .digest("hex");
+        const { data, error } = await supabase
+          .from("newsletter_subscribers")
+          .update({ export_hash: hashToken(raw) })
+          .eq("email", r.email)
+          .eq("unsubscribe_hash", r.newsletter_hash)
+          .eq("status", "subscribed")
+          .select("email")
+          .single();
+        if (error || !data) return false;
+        unsubUrls.set(r.email, ORIGIN + "/newsletter/unsubscribe#" + raw);
+        return true;
+      }),
+    );
+    if (saved.includes(false))
+      return NextResponse.json(
+        {
+          error:
+            "Could not create all unsubscribe links. Refresh the list and try again.",
+        },
+        { status: 503 },
+      );
+  }
 
   const header = [
     "email",
@@ -63,6 +83,8 @@ export async function GET(request) {
     "subscribed_at",
     "opted_out_at",
     "unsubscribe_url",
+    "interests",
+    "preferences_url",
   ];
 
   const lines = [header.join(",")];
@@ -86,9 +108,16 @@ export async function GET(request) {
         r.subscribed_at,
         r.opted_out_at || "",
         unsubUrl,
+        r.interests.join("|"),
+        r.status === "subscribed" && unsubUrl
+          ? ORIGIN +
+            "/newsletter/preferences#" +
+            unsubUrl.split("#")[1] +
+            (r.source === "member" ? ".member" : "")
+          : "",
       ]
         .map(csvCell)
-        .join(",")
+        .join(","),
     );
   }
 

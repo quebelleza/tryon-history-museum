@@ -172,7 +172,7 @@ export default function EventsPageSection({ events }) {
                   ? "Sign up for news about upcoming talks, tours, and special events."
                   : "We’re planning our next gathering. Sign up and we’ll let you know when the date is set."}
               </p>
-              <ButtonLink href="/#newsletter">Get Event Updates</ButtonLink>
+              <ButtonLink href="/?interest=events#newsletter">Get Event Updates</ButtonLink>
             </header>
             <ProgramFeature event={next} />
           </div>
