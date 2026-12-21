@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 import { ButtonLink } from "@/components/brand";
-import { getVisitStatus, compactTime } from "@/lib/hours";
+import { getVisitStatus, compactTime, getHolidayHoursNotice } from "@/lib/hours";
 
 export default function Hero({ siteSettings }) {
   // Shared schedule source + ET-aware status, computed at render time
   // in the browser — always current despite ISR.
-  const status = getVisitStatus(siteSettings);
+  const now = new Date();
+  const status = getVisitStatus(siteSettings, now);
+  const holidayNotice = getHolidayHoursNotice(now);
   const hoursLine =
     status.state === "open"
       ? compactTime(status.todayTime)
@@ -96,6 +98,11 @@ export default function Hero({ siteSettings }) {
           </a>
         </div>
       </div>
+      {holidayNotice && (
+        <p className="m-0 border-b border-brand-ink/10 bg-brand-parchment px-5 py-3 text-center font-brand-body text-sm text-brand-ink">
+          <strong>Holiday hours:</strong> {holidayNotice}
+        </p>
+      )}
     </>
   );
 }

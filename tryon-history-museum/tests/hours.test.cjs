@@ -15,7 +15,7 @@ const source = fs
   .replace(/import[^;]+;/g, "")
   .replaceAll("export const ", "const ")
   .replaceAll("export function ", "function ") +
-  "\nresult = { fallbackHours, getContactInfo, getHoursList, getWeeklySchedule, compactTime, formatHoursCompact, getVisitStatus };";
+  "\nresult = { fallbackHours, getContactInfo, getHoursList, getWeeklySchedule, compactTime, formatHoursCompact, getVisitStatus, getHolidayHoursNotice };";
 const context = {
   result: null,
   EVENT_TIMEZONE: tzMatch[1],
@@ -35,6 +35,7 @@ const {
   compactTime,
   formatHoursCompact,
   getVisitStatus,
+  getHolidayHoursNotice,
 } = context.result;
 
 // All datetimes below are winter dates => America/New_York is EST (UTC-5).
@@ -140,4 +141,31 @@ test("getContactInfo falls back and accepts overrides", () => {
   });
   assert.equal(custom.phone, "(828) 555-0000");
   assert.equal(custom.cityStateZip, "Tryon, NC 28782");
+});
+
+test("Christmas Eve skips Christmas Day and points to Saturday", () => {
+  const status = getVisitStatus(null, new Date("2026-12-24T18:00:00Z"));
+  assert.equal(status.state, "closed");
+  assert.equal(status.nextDay, "Saturday");
+  assert.equal(status.nextTime, "1:00 PM – 4:00 PM");
+});
+
+test("Christmas Day remains closed even with CMS Friday hours", () => {
+  const cms = { hours: [{ dayOfWeek: 5, time: "9:00 AM – 5:00 PM" }] };
+  const status = getVisitStatus(cms, new Date("2026-12-25T19:00:00Z"));
+  assert.equal(status.state, "closed");
+  assert.equal(status.nextDay, "Saturday");
+});
+
+test("December 26 opens as advertised and holiday notice expires in Eastern time", () => {
+  const saturday = new Date("2026-12-26T19:00:00Z");
+  assert.equal(getVisitStatus(null, saturday).todayTime, "1:00 PM – 4:00 PM");
+  assert.match(getHolidayHoursNotice(saturday), /Closed Friday, December 25/);
+  assert.ok(getHolidayHoursNotice(new Date("2026-12-27T04:59:00Z")));
+  assert.equal(getHolidayHoursNotice(new Date("2026-12-27T05:00:00Z")), null);
+});
+
+test("ordinary Friday remains unchanged after Christmas", () => {
+  const status = getVisitStatus(null, new Date("2027-01-08T19:00:00Z"));
+  assert.equal(status.todayTime, "1:00 PM – 4:00 PM");
 });

@@ -5,8 +5,7 @@
  * overrides `fallbackHours` below. Seasonal schedule changes should be
  * made in the CMS — or in this one file — never duplicated elsewhere.
  *
- * Known limitation: the data model has NO holiday/exception closures —
- * status reflects the recurring weekly schedule only (America/New_York).
+ * Date-specific exceptions below override recurring hours in America/New_York.
  */
 
 import { EVENT_TIMEZONE } from "@/lib/events/status";
@@ -121,9 +120,27 @@ export function formatHoursCompact(hours) {
     .join(" · ");
 }
 
+const christmasHours = {
+  "2026-12-25": "Closed",
+  "2026-12-26": "1:00 PM – 4:00 PM",
+};
+
+function dateKey(date) {
+  return date.toISOString().slice(0, 10);
+}
+
+export function getHolidayHoursNotice(now = new Date()) {
+  const { date } = getLocalClock(now);
+  const key = dateKey(date);
+  if (key < "2026-12-21" || key > "2026-12-26") return null;
+  return "Closed Friday, December 25. Open Saturday, December 26, 1–4 p.m.";
+}
+
 const tzWallClock = new Intl.DateTimeFormat("en-US", {
   timeZone: EVENT_TIMEZONE,
-  weekday: "long",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
   hour: "numeric",
   minute: "numeric",
   hourCycle: "h23",
@@ -152,24 +169,26 @@ function parseRangeMinutes(time) {
   return { start: toMin(m[1], m[2], m[3]), end: toMin(m[4], m[5], m[6]) };
 }
 
-/**
- * Visit status in America/New_York, computed at call time:
- *  - open now / opens later today → { state: "open", todayTime }
- *  - closed today (or today ended) → { state: "closed", nextDay, nextTime }
- * Exception closures are not modeled — recurring schedule only.
- */
-export function getVisitStatus(siteSettings, now = new Date()) {
-  const schedule = getWeeklySchedule(siteSettings);
+// Represent the local calendar date as UTC midnight for calendar-day arithmetic.
+function getLocalClock(now) {
   const parts = Object.fromEntries(
     tzWallClock
       .formatToParts(now)
       .filter((p) => p.type !== "literal")
       .map((p) => [p.type, p.value])
   );
-  const dayIdx = DAY_NAMES.indexOf(parts.weekday);
-  const minutes = parseInt(parts.hour, 10) * 60 + parseInt(parts.minute, 10);
+  return {
+    date: new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day))),
+    minutes: Number(parts.hour) * 60 + Number(parts.minute),
+  };
+}
 
-  const today = schedule[dayIdx];
+export function getVisitStatus(siteSettings, now = new Date()) {
+  const schedule = getWeeklySchedule(siteSettings);
+  const { date, minutes } = getLocalClock(now);
+  const hoursFor = (day) => christmasHours[dateKey(day)] ?? schedule[day.getUTCDay()];
+
+  const today = hoursFor(date);
   if (today && today !== "Closed") {
     const range = parseRangeMinutes(today);
     if (!range || minutes < range.end) {
@@ -177,13 +196,15 @@ export function getVisitStatus(siteSettings, now = new Date()) {
     }
   }
 
-  for (let i = 1; i <= 7; i++) {
-    const d = (dayIdx + i) % 7;
-    if (schedule[d] && schedule[d] !== "Closed") {
+  for (let i = 1; i <= 14; i++) {
+    const day = new Date(date);
+    day.setUTCDate(day.getUTCDate() + i);
+    const time = hoursFor(day);
+    if (time && time !== "Closed") {
       return {
         state: "closed",
-        nextDay: DAY_NAMES[d],
-        nextTime: schedule[d],
+        nextDay: DAY_NAMES[day.getUTCDay()],
+        nextTime: time,
       };
     }
   }
