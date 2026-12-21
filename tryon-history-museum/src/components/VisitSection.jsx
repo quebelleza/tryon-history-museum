@@ -3,6 +3,7 @@ import { Eyebrow, ButtonLink } from "@/components/brand";
 import {
   scheduleLabel,
   getHoursList,
+  getHolidayHoursNotice,
   getContactInfo,
   formatHoursCompact,
 } from "@/lib/hours";
@@ -21,6 +22,7 @@ function SectionHeading({ children }) {
 export default function VisitSection({ siteSettings }) {
   const { street, cityStateZip, phone, email, mapEmbedUrl } =
     getContactInfo(siteSettings);
+  const holidayNotice = getHolidayHoursNotice();
   const hoursCompact = formatHoursCompact(getHoursList(siteSettings));
   const admissionNote = siteSettings?.admissionNote || "Free";
   const visitorNote =
@@ -57,6 +59,12 @@ export default function VisitSection({ siteSettings }) {
               plenty to explore.
             </p>
           </div>
+
+          {holidayNotice && (
+            <p className="m-0 mt-8 border-l-2 border-brand-heritage bg-brand-parchment px-4 py-3 font-brand-body text-base text-brand-ink">
+              <strong>Holiday hours:</strong> {holidayNotice}
+            </p>
+          )}
 
           {/* Visitor facts */}
           <dl className="m-0 mt-12 grid grid-cols-1 gap-5 border-t border-brand-ink/15 pt-8 sm:grid-cols-3 sm:gap-8">
