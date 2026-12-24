@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
@@ -16,7 +15,6 @@ function formatDate(dateStr) {
 }
 
 export default function RenewalSuccessSection() {
-  const searchParams = useSearchParams();
   const [member, setMember] = useState(null);
   const [loading, setLoading] = useState(true);
 

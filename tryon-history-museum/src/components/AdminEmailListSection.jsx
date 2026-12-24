@@ -3,7 +3,7 @@
 import InvitationPanel from "./InvitationPanel";
 import { interests, keys } from "@/lib/interests.mjs";
 import { useState, useEffect, useCallback } from "react";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 
 const WARM_BLACK = "#1A1311";
@@ -76,8 +76,7 @@ const TABS = [
   },
 ];
 
-export default function AdminEmailListSection() {
-  const searchParams = useSearchParams();
+export default function AdminEmailListSection({ initialFilters = {} }) {
   const router = useRouter();
   const pathname = usePathname();
 
@@ -92,18 +91,18 @@ export default function AdminEmailListSection() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+  const [search, setSearch] = useState(() => initialFilters.search || "");
   const [sourceFilter, setSourceFilter] = useState(
-    () => searchParams.get("source") || "",
+    () => initialFilters.source || "",
   );
   const [statusFilter, setStatusFilter] = useState(
-    () => searchParams.get("status") || "",
+    () => initialFilters.status || "",
   );
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [topics, setTopics] = useState(() =>
-    (searchParams.get("topics") || "")
+    (initialFilters.topics || "")
       .split(",")
       .filter((k) => keys.includes(k)),
   );
@@ -206,7 +205,7 @@ export default function AdminEmailListSection() {
           >
             Email List
             <span
-              className="font-body text-[14px] font-normal ml-3"
+              className="inline-block min-w-[5ch] ml-3 font-body text-[14px] font-normal tabular-nums"
               style={{ color: "rgba(26,19,17,0.4)" }}
             >
               ({counts.subscribed} subscribed)
@@ -307,7 +306,7 @@ export default function AdminEmailListSection() {
             >
               {t.label}
               <span
-                className="ml-1.5 font-normal"
+                className="ml-1.5 inline-block min-w-[3ch] text-right font-normal tabular-nums"
                 style={{ color: active ? MUTED_RED : "rgba(26,19,17,0.3)" }}
               >
                 {tabCount[t.id]}
@@ -343,7 +342,8 @@ export default function AdminEmailListSection() {
         </select>
       </div>
 
-      {/* Table */}
+      {/* Keep the table's footprint while the first page of contacts loads. */}
+      {loading && <span className="sr-only" role="status">Loading contacts…</span>}
       <div
         className="overflow-x-auto"
         style={{
@@ -373,17 +373,15 @@ export default function AdminEmailListSection() {
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody aria-busy={loading}>
             {loading ? (
-              <tr>
-                <td
-                  colSpan={7}
-                  className="px-4 py-8 text-center font-body text-[13px]"
-                  style={{ color: "rgba(26,19,17,0.4)" }}
-                >
-                  Loading…
-                </td>
-              </tr>
+              Array.from({ length: 25 }, (_, index) => (
+                <tr key={`loading-${index}`} aria-hidden="true" className="border-b border-brand-ink/5">
+                  <td colSpan={7} className="px-4 py-3">
+                    <div className="h-8 w-full max-w-[420px] animate-pulse rounded-sm bg-brand-parchment/60" />
+                  </td>
+                </tr>
+              ))
             ) : items.length === 0 ? (
               <tr>
                 <td
