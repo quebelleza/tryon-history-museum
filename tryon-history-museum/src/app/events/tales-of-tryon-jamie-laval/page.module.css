@@ -6,7 +6,7 @@
   --event-stone: #cbb79a;
   background: var(--event-cream);
   color: var(--event-ink);
-  font-family: "Inter", "Source Sans 3", sans-serif;
+  font-family: var(--font-inter), var(--font-legacy-body), sans-serif;
   font-size: 16px;
   line-height: 1.7;
   overflow-x: hidden;
@@ -76,7 +76,7 @@
 .hero h1 {
   margin: 22px 0 18px;
   max-width: 720px;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--font-brand-display), Georgia, serif;
   font-size: clamp(2.4rem, 5.2vw, 4.3rem);
   font-weight: 500;
   line-height: 1.12;
@@ -87,7 +87,7 @@
 
 .subtitle {
   margin: 0;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--font-brand-display), Georgia, serif;
   font-size: 1.3rem;
   color: var(--event-ink);
 }
@@ -221,7 +221,7 @@
 .aboutMain h2,
 .venue h2 {
   margin: 0 0 20px;
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--font-brand-display), Georgia, serif;
   font-size: 1.9rem;
   font-weight: 600;
   line-height: 1.25;
