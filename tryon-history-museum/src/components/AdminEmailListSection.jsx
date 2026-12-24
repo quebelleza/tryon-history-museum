@@ -143,7 +143,10 @@ export default function AdminEmailListSection({ initialFilters = {} }) {
     if (sourceFilter) params.set("source", sourceFilter);
     if (statusFilter) params.set("status", statusFilter);
     const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    const nextUrl = qs ? `${pathname}?${qs}` : pathname;
+    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+      router.replace(nextUrl, { scroll: false });
+    }
   }, [topics, search, sourceFilter, statusFilter, pathname, router]);
 
   function applyTab(tab) {
