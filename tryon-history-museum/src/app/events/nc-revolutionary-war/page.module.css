@@ -1,7 +1,7 @@
 .page {
   background: var(--cream);
   color: var(--text);
-  font-family: 'DM Sans', system-ui, sans-serif;
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
   font-weight: 300;
   -webkit-font-smoothing: antialiased;
 }
@@ -18,7 +18,7 @@
   z-index: 100;
 }
 .navLogo {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-brand-display), Georgia, serif;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--gold);
@@ -86,7 +86,7 @@
   background: var(--gold);
 }
 .heroTitle {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-brand-display), Georgia, serif;
   font-size: clamp(2rem, 3.5vw, 3rem);
   font-weight: 700;
   color: #fff;
@@ -95,7 +95,7 @@
 }
 .heroTitle em { font-style: italic; color: var(--gold-pale); }
 .heroSubtitle {
-  font-family: 'Source Serif 4', Georgia, serif;
+  font-family: var(--font-source-serif), Georgia, serif;
   font-size: 1.05rem;
   font-weight: 300;
   font-style: italic;
@@ -136,7 +136,7 @@
 .btnPrimary {
   background: var(--navy);
   color: #fff;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-dm-sans), sans-serif;
   font-size: 0.78rem;
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -155,7 +155,7 @@
 .btnCal {
   background: transparent;
   color: var(--text);
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-dm-sans), sans-serif;
   font-size: 0.78rem;
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -213,7 +213,7 @@
   margin-bottom: 1.25rem;
 }
 .aboutBody h2 {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-brand-display), Georgia, serif;
   font-size: clamp(1.6rem, 2.5vw, 2.1rem);
   font-weight: 600;
   line-height: 1.2;
@@ -221,7 +221,7 @@
   margin-bottom: 1.5rem;
 }
 .aboutBody p {
-  font-family: 'Source Serif 4', Georgia, serif;
+  font-family: var(--font-source-serif), Georgia, serif;
   font-size: 1.05rem;
   font-weight: 300;
   line-height: 1.8;
@@ -282,7 +282,7 @@
 }
 .speakerInfo .sectionLabel { margin-bottom: 0.5rem; }
 .speakerName {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-brand-display), Georgia, serif;
   font-size: 1.7rem;
   font-weight: 600;
   color: var(--navy);
@@ -296,7 +296,7 @@
   margin-bottom: 1.5rem;
 }
 .speakerBio p {
-  font-family: 'Source Serif 4', Georgia, serif;
+  font-family: var(--font-source-serif), Georgia, serif;
   font-size: 1rem;
   font-weight: 300;
   line-height: 1.8;
@@ -324,7 +324,7 @@
 
 .pullQuoteBand { background: var(--navy-deep); padding: 4.5rem 2rem; text-align: center; }
 .pullQuoteBand blockquote {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-brand-display), Georgia, serif;
   font-size: clamp(1.3rem, 2.5vw, 1.9rem);
   font-weight: 400;
   font-style: italic;
@@ -344,7 +344,7 @@
   border-top: 1px solid var(--rule);
 }
 .sponsorLabel { font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-mid); margin-bottom: 0.5rem; }
-.sponsorName { font-family: 'Playfair Display', Georgia, serif; font-size: 1rem; color: var(--navy); }
+.sponsorName { font-family: var(--font-brand-display), Georgia, serif; font-size: 1rem; color: var(--navy); }
 .footerDivider { margin: 2rem auto; width: 40px; height: 1px; background: var(--rule); }
 .footerLinks { display: flex; gap: 2rem; justify-content: center; flex-wrap: wrap; }
 .footerLinks a { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-mid); text-decoration: none; transition: color 0.2s; }

@@ -3,6 +3,8 @@ import Hero from "@/components/Hero";
 import FeaturedStories from "@/components/FeaturedStories";
 import GiftShopFeature from "@/components/GiftShopFeature";
 import BulletinFeature from "@/components/BulletinFeature";
+import NewsletterSection from "@/components/NewsletterSection";
+import Footer from "@/components/Footer";
 import { SkeletonPulse, SkeletonText, EventCardSkeleton, TierCardSkeleton } from "@/components/Skeleton";
 
 export default function HomeLoading() {
@@ -59,6 +61,8 @@ export default function HomeLoading() {
           </div>
         </div>
       </section>
+      <NewsletterSection />
+      <Footer siteSettings={null} />
     </main>
   );
 }

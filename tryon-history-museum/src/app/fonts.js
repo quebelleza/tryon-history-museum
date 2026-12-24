@@ -1,9 +1,15 @@
-import { Playfair_Display, Montserrat } from "next/font/google";
+import {
+  Cormorant_Garamond,
+  DM_Sans,
+  Inter,
+  Montserrat,
+  Playfair_Display,
+  Source_Sans_3,
+  Source_Serif_4,
+} from "next/font/google";
 
-// Official THM brand fonts (Phase 1 — brand foundations).
-// These expose CSS variables consumed by the `font-brand-*` Tailwind
-// families. They do not affect the legacy Cormorant Garamond /
-// Source Sans 3 stacks used by existing pages.
+// Host the brand and legacy typefaces with Next.js. This removes the
+// render-blocking Google Fonts CSS imports from every page.
 //
 // Typography system:
 //   Playfair Display — primary headings / display typography
@@ -28,4 +34,46 @@ export const montserrat = Montserrat({
   subsets: ["latin"],
   variable: "--font-brand-body",
   display: "swap",
+});
+
+// Legacy public pages and the footer still use these families. Keep their
+// original weights and styles, but avoid preloading them on every route.
+export const cormorantGaramond = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["300", "400", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-legacy-display",
+  display: "swap",
+  preload: false,
+});
+
+export const sourceSans3 = Source_Sans_3({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-legacy-body",
+  display: "swap",
+  preload: false,
+});
+
+// These families appear only on individual event pages.
+export const dmSans = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-dm-sans",
+  display: "swap",
+  preload: false,
+});
+
+export const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+  preload: false,
+});
+
+export const sourceSerif4 = Source_Serif_4({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-source-serif",
+  display: "swap",
+  preload: false,
 });

@@ -3,7 +3,7 @@
 import InvitationPanel from "./InvitationPanel";
 import { interests, keys } from "@/lib/interests.mjs";
 import { useState, useEffect, useCallback } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 
 const WARM_BLACK = "#1A1311";
@@ -76,7 +76,8 @@ const TABS = [
   },
 ];
 
-export default function AdminEmailListSection({ initialFilters = {} }) {
+export default function AdminEmailListSection() {
+  const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -91,18 +92,18 @@ export default function AdminEmailListSection({ initialFilters = {} }) {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState(() => initialFilters.search || "");
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
   const [sourceFilter, setSourceFilter] = useState(
-    () => initialFilters.source || "",
+    () => searchParams.get("source") || "",
   );
   const [statusFilter, setStatusFilter] = useState(
-    () => initialFilters.status || "",
+    () => searchParams.get("status") || "",
   );
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [topics, setTopics] = useState(() =>
-    (initialFilters.topics || "")
+    (searchParams.get("topics") || "")
       .split(",")
       .filter((k) => keys.includes(k)),
   );
@@ -143,10 +144,7 @@ export default function AdminEmailListSection({ initialFilters = {} }) {
     if (sourceFilter) params.set("source", sourceFilter);
     if (statusFilter) params.set("status", statusFilter);
     const qs = params.toString();
-    const nextUrl = qs ? `${pathname}?${qs}` : pathname;
-    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
-      router.replace(nextUrl, { scroll: false });
-    }
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }, [topics, search, sourceFilter, statusFilter, pathname, router]);
 
   function applyTab(tab) {
@@ -208,7 +206,7 @@ export default function AdminEmailListSection({ initialFilters = {} }) {
           >
             Email List
             <span
-              className="inline-block min-w-[5ch] ml-3 font-body text-[14px] font-normal tabular-nums"
+              className="font-body text-[14px] font-normal ml-3"
               style={{ color: "rgba(26,19,17,0.4)" }}
             >
               ({counts.subscribed} subscribed)
@@ -309,7 +307,7 @@ export default function AdminEmailListSection({ initialFilters = {} }) {
             >
               {t.label}
               <span
-                className="ml-1.5 inline-block min-w-[3ch] text-right font-normal tabular-nums"
+                className="ml-1.5 font-normal"
                 style={{ color: active ? MUTED_RED : "rgba(26,19,17,0.3)" }}
               >
                 {tabCount[t.id]}
@@ -345,8 +343,7 @@ export default function AdminEmailListSection({ initialFilters = {} }) {
         </select>
       </div>
 
-      {/* Keep the table's footprint while the first page of contacts loads. */}
-      {loading && <span className="sr-only" role="status">Loading contacts…</span>}
+      {/* Table */}
       <div
         className="overflow-x-auto"
         style={{
@@ -376,15 +373,17 @@ export default function AdminEmailListSection({ initialFilters = {} }) {
               ))}
             </tr>
           </thead>
-          <tbody aria-busy={loading}>
+          <tbody>
             {loading ? (
-              Array.from({ length: 25 }, (_, index) => (
-                <tr key={`loading-${index}`} aria-hidden="true" className="border-b border-brand-ink/5">
-                  <td colSpan={7} className="px-4 py-3">
-                    <div className="h-8 w-full max-w-[420px] animate-pulse rounded-sm bg-brand-parchment/60" />
-                  </td>
-                </tr>
-              ))
+              <tr>
+                <td
+                  colSpan={7}
+                  className="px-4 py-8 text-center font-body text-[13px]"
+                  style={{ color: "rgba(26,19,17,0.4)" }}
+                >
+                  Loading…
+                </td>
+              </tr>
             ) : items.length === 0 ? (
               <tr>
                 <td

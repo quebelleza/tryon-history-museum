@@ -1,6 +1,24 @@
 import "./globals.css";
 import Script from "next/script";
-import { playfairDisplay, montserrat } from "./fonts";
+import {
+  playfairDisplay,
+  montserrat,
+  cormorantGaramond,
+  sourceSans3,
+  dmSans,
+  inter,
+  sourceSerif4,
+} from "./fonts";
+
+const fontVariables = [
+  playfairDisplay.variable,
+  montserrat.variable,
+  cormorantGaramond.variable,
+  sourceSans3.variable,
+  dmSans.variable,
+  inter.variable,
+  sourceSerif4.variable,
+].join(" ");
 
 export const viewport = {
   width: "device-width",
@@ -35,7 +53,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className={`${playfairDisplay.variable} ${montserrat.variable}`}>
+      <body className={fontVariables}>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-[#C4A35A] focus:text-[#1A1311] focus:font-semibold focus:text-sm"

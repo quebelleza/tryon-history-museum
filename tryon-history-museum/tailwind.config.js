@@ -28,8 +28,8 @@ module.exports = {
         },
       },
       fontFamily: {
-        display: ['"Cormorant Garamond"', "Garamond", "serif"],
-        body: ['"Source Sans 3"', '"Source Sans Pro"', "sans-serif"],
+        display: ["var(--font-legacy-display)", "Garamond", "serif"],
+        body: ["var(--font-legacy-body)", '"Source Sans Pro"', "sans-serif"],
         // Redesign brand fonts — loaded via next/font in src/app/fonts.js.
         // Do not point existing components at these; `font-display` and
         // `font-body` above stay in place for legacy pages.
