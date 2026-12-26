@@ -104,6 +104,7 @@ begin
     from public.membership_payments
     where member_id is not null
       and created_at >= timestamptz '2026-12-26 00:00:00-05'
+      and amount >= 50
   loop
     perform public.replay_member_payment_history(member_record.member_id);
   end loop;
