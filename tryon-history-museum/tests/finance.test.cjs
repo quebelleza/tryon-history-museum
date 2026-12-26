@@ -21,27 +21,21 @@ test("standalone gifts below $50 remain donations only", () => {
   assert.equal(result.additionalDonation, 25);
 });
 
-test("qualifying gifts split the first $50 into membership", () => {
+test("new gifts over $50 are entirely donations with complimentary membership", () => {
   assert.deepEqual(
-    [50, 125].map((amount) => {
-      const result = pricing.computePayment(amount, "2026-01-15", "donation");
-      return [result.membershipFee, result.additionalDonation];
+    [50, 50.01, 125, 5000].map((amount) => {
+      const result = pricing.computePayment(amount, "2026-12-26", "donation");
+      return [result.membershipFee, result.additionalDonation, result.appliesMembership];
     }),
-    [[50, 0], [50, 75]]
+    [[50, 0, true], [0, 50.01, true], [0, 125, true], [0, 5000, true]]
   );
 });
 
-test("existing members only pay dues when expired, missing a date, or due within 30 days", () => {
-  const active = pricing.computePayment(125, "2026-06-01", "donation", { existing: true, renewalDueDate: "2026-08-01" });
-  const almostDue = pricing.computePayment(125, "2026-06-01", "donation", { existing: true, renewalDueDate: "2026-07-01" });
-  const expired = pricing.computePayment(125, "2026-06-01", "donation", { existing: true, renewalDueDate: "2026-05-01" });
-  const missing = pricing.computePayment(125, "2026-06-01", "donation", { existing: true, renewalDueDate: null });
-  assert.deepEqual([active.membershipFee, active.additionalDonation, active.renewalDueDate], [0, 125, null]);
-  for (const result of [almostDue, expired, missing]) {
-    assert.equal(result.membershipFee, 50);
-    assert.equal(result.additionalDonation, 75);
-    assert.equal(result.renewalDueDate, "2027-06-01");
-  }
+test("an existing member's gift includes at least one year and never shortens their term", () => {
+  const active = pricing.computePayment(125, "2026-12-26", "donation", { existing: true, renewalDueDate: "2027-01-01" });
+  const extended = pricing.computePayment(125, "2026-12-26", "donation", { existing: true, renewalDueDate: "2028-01-01" });
+  assert.deepEqual([active.membershipFee, active.additionalDonation, active.renewalDueDate], [0, 125, "2027-12-26"]);
+  assert.equal(extended.renewalDueDate, "2028-01-01");
 });
 
 test("chronological replay does not charge dues again during an active year", () => {

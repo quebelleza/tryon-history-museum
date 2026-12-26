@@ -255,6 +255,7 @@ export async function POST(request) {
                 expirationDate: formatDate(computed.renewalDueDate),
                 amount: amountPaid,
                 paymentDate: formatDate(paymentDate),
+                complimentary: computed.membershipFee === 0,
               })
             : donationConfirmationEmail({
                 firstName: existingMember.first_name,
@@ -347,6 +348,7 @@ export async function POST(request) {
               expirationDate: formatDate(computed.renewalDueDate),
               amount: amountPaid,
               paymentDate: formatDate(paymentDate),
+              complimentary: computed.membershipFee === 0,
             });
             try {
               const { data: sendData, error: sendError } = await resend.emails.send({
@@ -477,6 +479,7 @@ export async function POST(request) {
                 expirationDate: formatDate(computed.renewalDueDate),
                 amount: amountPaid,
                 paymentDate: formatDate(paymentDate),
+                complimentary: computed.membershipFee === 0,
               })
             : donationConfirmationEmail({
                 firstName: existingMember.first_name,
@@ -600,6 +603,7 @@ export async function POST(request) {
               amount: amountPaid,
               paymentDate: formatDate(paymentDate),
               setupLink,
+              complimentary: computed.membershipFee === 0,
             });
             try {
               const { data: sendData, error: sendError } = await resend.emails.send({
@@ -796,6 +800,7 @@ export async function POST(request) {
               expirationDate: formatDate(computed.renewalDueDate),
               amount: amountPaid,
               paymentDate: formatDate(paymentDate),
+              complimentary: computed.membershipFee === 0,
             })
           : renewalConfirmationEmail({
               firstName: member.first_name,
@@ -803,6 +808,7 @@ export async function POST(request) {
               expirationDate: formatDate(computed.renewalDueDate),
               amount: amountPaid,
               paymentDate: formatDate(paymentDate),
+              complimentary: computed.membershipFee === 0,
             });
 
       try {

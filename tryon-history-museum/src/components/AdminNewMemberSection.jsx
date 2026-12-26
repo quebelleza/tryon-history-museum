@@ -117,8 +117,8 @@ export default function AdminNewMemberSection({live}) {
   }
 
   const hasPayment = (parseFloat(paymentAmount) || 0) > 0;
-  const isDonation = computed?.isDonation || paymentType === "donation";
-  const canSendWelcome = live && paymentType === "new_member" && (parseFloat(paymentAmount) || 0) >= 50 && Boolean(form.email.trim());
+  const isDonation = computed && !computed.appliesMembership;
+  const canSendWelcome = live && computed?.appliesMembership && Boolean(form.email.trim());
 
   const summaryColor = computed
     ? computed.isDonation ? GOLD_ACCENT
@@ -350,7 +350,7 @@ export default function AdminNewMemberSection({live}) {
               }}
             >
               <div className="font-body text-[11px] uppercase mb-3 font-semibold" style={{ letterSpacing: "0.12em", color: summaryColor }}>
-                {isDonation ? "Donation Summary" : "Membership Summary"}
+                {isDonation ? "Donation Summary" : computed.additionalDonation > 0 ? "Donation + Complimentary Membership" : "Membership Summary"}
               </div>
 
               <div className="space-y-1.5 mb-3">
@@ -390,7 +390,7 @@ export default function AdminNewMemberSection({live}) {
                 <>
                   <div className="space-y-1.5 mb-3">
                     <div className="flex justify-between font-body text-[13px]" style={{ color: "rgba(26,19,17,0.6)" }}>
-                      <span>Membership Fee ({tierLabel(computed.membershipTier)})</span>
+                      <span>{computed.membershipFee === 0 ? "Complimentary Membership" : `Membership Fee (${tierLabel(computed.membershipTier)})`}</span>
                       <span style={{ color: WARM_BLACK }}>{fmtCurrency(computed.membershipFee)}</span>
                     </div>
                     <div className="flex justify-between font-body text-[13px]" style={{ color: "rgba(26,19,17,0.6)" }}>
@@ -455,7 +455,7 @@ export default function AdminNewMemberSection({live}) {
                 Send welcome email and membership receipt
               </span>
               <span className="block font-body text-[12px] leading-relaxed mt-1" style={{ color: "rgba(26,19,17,0.55)" }}>
-                {live?"Includes a login setup link. Requires an email address and a new-member payment.":"Welcome emails and login invitations are available only on the live site."}
+                {live?"Includes a login setup link. Requires an email address and a payment of at least $50.":"Welcome emails and login invitations are available only on the live site."}
               </span>
             </span>
           </label>

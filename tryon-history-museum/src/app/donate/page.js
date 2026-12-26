@@ -6,7 +6,7 @@ import Footer from "@/components/Footer";
 export const metadata = {
   title: "Donate | Tryon History Museum",
   description:
-    "Support the Tryon History Museum & Visitor Center with a tax-deductible donation. Your generosity helps preserve Tryon's heritage.",
+    "Support the Tryon History Museum & Visitor Center. Gifts above $50 include a complimentary annual membership.",
 };
 
 export default function DonatePage() {

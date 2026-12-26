@@ -9,7 +9,11 @@ function formatDate(dateStr) {
   return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 }
 
-function typeLabel(paymentType) {
+function typeLabel(paymentType, membershipFee, donation, complimentary) {
+  if (complimentary) return "Donation with complimentary membership";
+  if (donation > 0 && membershipFee > 0) return "Membership and donation";
+  if (donation > 0 && membershipFee === 0) return "Donation";
+  if (membershipFee > 0 && paymentType === "donation") return "Annual Membership";
   if (paymentType === "new_member") return "Annual Membership";
   if (paymentType === "renewal") return "Membership Renewal";
   if (paymentType === "donation") return "Charitable Donation";
@@ -36,7 +40,7 @@ export async function GET(request, { params }) {
   // Fetch the payment
   const { data: payment, error: paymentError } = await supabase
     .from("membership_payments")
-    .select("id, payment_date, amount, payment_type, member_id")
+    .select("id, payment_date, created_at, amount, payment_type, member_id, membership_fee, additional_donation")
     .eq("id", payment_id)
     .single();
 
@@ -61,7 +65,13 @@ export async function GET(request, { params }) {
   }
 
   const amountFormatted = `$${parseFloat(payment.amount).toFixed(2)}`;
-  const description = typeLabel(payment.payment_type);
+  const membershipFee = Number(payment.membership_fee) || 0;
+  const donation = Number(payment.additional_donation) || 0;
+  const complimentary = payment.created_at >= "2026-12-26T05:00:00" && Number(payment.amount) > 50 && membershipFee === 0;
+  const description = typeLabel(payment.payment_type, membershipFee, donation, complimentary);
+  const benefitStatement = membershipFee > 0 || complimentary
+    ? "Membership benefits accompany this payment. This confirms the amount received; please contact the Museum for a tax acknowledgment."
+    : "No goods or services were provided in exchange for this gift.";
   const dateFormatted = formatDate(payment.payment_date);
   const memberName = `${member.first_name} ${member.last_name}`;
 
@@ -100,7 +110,7 @@ export async function GET(request, { params }) {
       <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
     </div>
     <div class="body">
-      <p class="label">Charitable Contribution Receipt</p>
+      <p class="label">Payment Confirmation</p>
       <table>
         <tr><td>Organization</td><td>Tryon History Museum</td></tr>
         <tr><td>Address</td><td>26 Maple Street, Tryon NC 28782</td></tr>
@@ -110,9 +120,10 @@ export async function GET(request, { params }) {
         <tr><td>Date</td><td>${dateFormatted}</td></tr>
         <tr><td>Description</td><td>${description}</td></tr>
         <tr><td>Amount</td><td class="amount">${amountFormatted}</td></tr>
+        ${membershipFee > 0 && donation > 0 ? `<tr><td>Membership dues</td><td>$${membershipFee.toFixed(2)}</td></tr><tr><td>Donation recorded</td><td>$${donation.toFixed(2)}</td></tr>` : ""}
       </table>
       <div class="statement">
-        The Tryon History Museum is a 501(c)(3) nonprofit organization, EIN 47-1736984. No goods or services were provided in exchange for this contribution. Please retain this receipt for your tax records.
+        The Tryon History Museum is a 501(c)(3) nonprofit organization, EIN 47-1736984. ${benefitStatement}
       </div>
     </div>
     <div class="footer">

@@ -1,7 +1,7 @@
 /**
  * Welcome Email — sent to new members after their first Stripe payment.
  */
-export function welcomeEmail({ firstName, expirationDate, amount, paymentDate, setupLink, setupDeadline }) {
+export function welcomeEmail({ firstName, expirationDate, amount, paymentDate, setupLink, setupDeadline, complimentary = false }) {
   const amountFormatted = amount != null
     ? `$${Number(amount).toFixed(2)}`
     : "$50.00";
@@ -31,7 +31,7 @@ export function welcomeEmail({ firstName, expirationDate, amount, paymentDate, s
               Dear ${firstName},
             </p>
             <p style="font-family:Georgia,serif;font-size:16px;color:#1A1311;line-height:1.7;margin:0 0 20px;">
-              Welcome — and thank you for becoming a member of the Tryon History Museum. Your membership is now active through <strong>${expirationDate}</strong>.
+              Welcome — and thank you for ${complimentary ? "your gift to" : "becoming a member of"} the Tryon History Museum. Your ${complimentary ? "complimentary " : ""}membership is now active through <strong>${expirationDate}</strong>.
             </p>
             <p style="font-family:Georgia,serif;font-size:16px;color:#1A1311;line-height:1.7;margin:0 0 28px;">
               Your support helps us preserve and share the stories of this community. We're glad you're part of it.
@@ -40,7 +40,7 @@ export function welcomeEmail({ firstName, expirationDate, amount, paymentDate, s
             <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
               <tr>
                 <td style="background:#F5F2EE;border:1px solid rgba(26,19,17,0.1);padding:24px 28px;">
-                  <p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:bold;color:#1A1311;letter-spacing:0.12em;text-transform:uppercase;margin:0 0 16px;">Membership Receipt</p>
+                  <p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:bold;color:#1A1311;letter-spacing:0.12em;text-transform:uppercase;margin:0 0 16px;">${complimentary ? "Gift Confirmation" : "Membership Payment Confirmation"}</p>
                   <table width="100%" cellpadding="0" cellspacing="0">
                     <tr>
                       <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:rgba(26,19,17,0.55);padding:3px 0;">Organization</td>
@@ -64,7 +64,7 @@ export function welcomeEmail({ firstName, expirationDate, amount, paymentDate, s
                     </tr>
                     <tr>
                       <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:rgba(26,19,17,0.55);padding:3px 0;">Description</td>
-                      <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#1A1311;text-align:right;padding:3px 0;">Annual Membership — Tryon History Museum</td>
+                      <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#1A1311;text-align:right;padding:3px 0;">${complimentary ? "Donation with complimentary membership" : "Annual Membership"} — Tryon History Museum</td>
                     </tr>
                     <tr>
                       <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:rgba(26,19,17,0.55);padding:3px 0;">Amount</td>
@@ -75,7 +75,7 @@ export function welcomeEmail({ firstName, expirationDate, amount, paymentDate, s
                       <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#1A1311;text-align:right;padding:3px 0;">${expirationDate}</td>
                     </tr>
                   </table>
-                  <p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:rgba(26,19,17,0.5);line-height:1.6;margin:16px 0 0;">The Tryon History Museum is a 501(c)(3) nonprofit organization, EIN 47-1736984. No goods or services were provided in exchange for this contribution.</p>
+                  <p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:rgba(26,19,17,0.5);line-height:1.6;margin:16px 0 0;">The Tryon History Museum is a 501(c)(3) nonprofit organization, EIN 47-1736984. Membership benefits accompany this payment. This confirms the amount received; please contact the Museum for a tax acknowledgment.</p>
                 </td>
               </tr>
             </table>

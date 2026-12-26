@@ -13,10 +13,10 @@ const TIER_BANDS = {
 
 const TIER_LABELS = {
   membership: "Annual Membership",
-  gillette:   "Gillette Circle Membership",
-  simone:     "Nina Simone Circle Membership",
-  pacolet:    "Pacolet Society Membership",
-  fitzgerald: "Fitzgerald Society Membership",
+  gillette:   "Gillette Circle Donation + Complimentary Membership",
+  simone:     "Nina Simone Circle Donation + Complimentary Membership",
+  pacolet:    "Pacolet Society Donation + Complimentary Membership",
+  fitzgerald: "Fitzgerald Society Donation + Complimentary Membership",
 };
 
 const TIER_LEVEL_MAP = {
@@ -122,7 +122,7 @@ export async function POST(request) {
         },
       ],
       metadata: {
-        fund:         "membership",
+        fund:         parsedAmount > 50 ? "donation" : "membership",
         level:        TIER_LEVEL_MAP[tier],
         fmv:          MEMBER_BENEFIT_FMV,
         source:       "website",
@@ -133,9 +133,9 @@ export async function POST(request) {
         tier,
       },
       payment_intent_data: {
-        description: `THM Membership — ${TIER_DESCRIPTIONS[tier] ?? "Individual"}`,
+        description: `THM ${parsedAmount > 50 ? "Donation + Complimentary Membership" : "Membership"} — ${TIER_DESCRIPTIONS[tier] ?? "Individual"}`,
         metadata: {
-          fund:   "membership",
+          fund:   parsedAmount > 50 ? "donation" : "membership",
           level:  TIER_LEVEL_MAP[tier],
           fmv:    MEMBER_BENEFIT_FMV,
           source: "website",

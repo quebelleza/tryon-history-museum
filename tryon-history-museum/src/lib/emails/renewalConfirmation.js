@@ -1,12 +1,12 @@
 /**
  * Renewal Confirmation Email — sent after successful Stripe payment.
  */
-export function renewalConfirmationEmail({ firstName, tier, expirationDate, amount, paymentDate }) {
+export function renewalConfirmationEmail({ firstName, tier, expirationDate, amount, paymentDate, complimentary = false }) {
   const tierLabel = "Individual";
   const amountFormatted = amount != null ? `$${Number(amount).toFixed(2)}` : "$50.00";
   const dateFormatted = paymentDate || "—";
   return {
-    subject: "Welcome back — your membership is renewed!",
+    subject: complimentary ? "Thank you for your gift — your membership is renewed" : "Welcome back — your membership is renewed!",
     html: `
 <!DOCTYPE html>
 <html>
@@ -30,7 +30,7 @@ export function renewalConfirmationEmail({ firstName, tier, expirationDate, amou
               Dear ${firstName},
             </p>
             <p style="font-family:Georgia,serif;font-size:16px;color:#1A1311;line-height:1.7;margin:0 0 20px;">
-              Thank you for renewing your <strong>${tierLabel}</strong> membership at the Tryon History Museum. You're active through <strong>${expirationDate}</strong>.
+              Thank you for ${complimentary ? "your gift to" : "renewing your membership at"} the Tryon History Museum. Your <strong>${tierLabel}</strong> membership ${complimentary ? "is complimentary and " : ""}is active through <strong>${expirationDate}</strong>.
             </p>
             <p style="font-family:Georgia,serif;font-size:16px;color:#1A1311;line-height:1.7;margin:0 0 28px;">
               We're grateful for your continued support of Tryon's history.
@@ -39,7 +39,7 @@ export function renewalConfirmationEmail({ firstName, tier, expirationDate, amou
             <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
               <tr>
                 <td style="background:#F5F2EE;border:1px solid rgba(26,19,17,0.1);padding:24px 28px;">
-                  <p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:bold;color:#1A1311;letter-spacing:0.12em;text-transform:uppercase;margin:0 0 16px;">Membership Renewal Receipt</p>
+                  <p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:bold;color:#1A1311;letter-spacing:0.12em;text-transform:uppercase;margin:0 0 16px;">${complimentary ? "Gift Confirmation" : "Membership Renewal Confirmation"}</p>
                   <table width="100%" cellpadding="0" cellspacing="0">
                     <tr>
                       <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:rgba(26,19,17,0.55);padding:3px 0;">Organization</td>
@@ -63,7 +63,7 @@ export function renewalConfirmationEmail({ firstName, tier, expirationDate, amou
                     </tr>
                     <tr>
                       <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:rgba(26,19,17,0.55);padding:3px 0;">Description</td>
-                      <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#1A1311;text-align:right;padding:3px 0;">Annual Membership Renewal — Tryon History Museum</td>
+                      <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#1A1311;text-align:right;padding:3px 0;">${complimentary ? "Donation with complimentary membership" : "Annual Membership Renewal"} — Tryon History Museum</td>
                     </tr>
                     <tr>
                       <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:rgba(26,19,17,0.55);padding:3px 0;">Amount</td>
@@ -74,7 +74,7 @@ export function renewalConfirmationEmail({ firstName, tier, expirationDate, amou
                       <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#1A1311;text-align:right;padding:3px 0;">${expirationDate}</td>
                     </tr>
                   </table>
-                  <p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:rgba(26,19,17,0.5);line-height:1.6;margin:16px 0 0;">The Tryon History Museum is a 501(c)(3) nonprofit organization, EIN 47-1736984. No goods or services were provided in exchange for this contribution.</p>
+                  <p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:rgba(26,19,17,0.5);line-height:1.6;margin:16px 0 0;">The Tryon History Museum is a 501(c)(3) nonprofit organization, EIN 47-1736984. Membership benefits accompany this payment. This confirms the amount received; please contact the Museum for a tax acknowledgment.</p>
                 </td>
               </tr>
             </table>
