@@ -158,7 +158,7 @@ export default function AdminDashboardSection({ children }) {
 
   const { membership, needsAttention, docent, upNext, activity, entries, finance, canFinance } = data;
   const txHref = finance
-    ? `/admin/finances?from=${finance.period.from}&to=${finance.period.to}&source=website&status=all`
+    ? `/admin/finances?from=${finance.period.from}&to=${finance.period.to}`
     : "#";
 
   return (
@@ -188,13 +188,13 @@ export default function AdminDashboardSection({ children }) {
       </div>
 
       {children}
-      {/* Online memberships & donations — admins only, matching the Finances gate */}
+      {/* All completed member payments and donations, matching Finances */}
       {canFinance && finance && (
         <div className="mb-6" style={{ ...PANEL, borderColor: "rgba(123,45,38,0.2)" }}>
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4" style={{ background: DEEP_RED }}>
             <div className="font-display text-xl" style={{ color: "#FFFDF9" }}>
-              Online memberships &amp; donations
-              <p className="font-body text-sm mt-1">Website only · {fmtLongDate(finance.period.from)} – {fmtLongDate(finance.period.to)}</p>
+              Memberships &amp; donations
+              <p className="font-body text-sm mt-1">Website and staff entries · {fmtLongDate(finance.period.from)} – {fmtLongDate(finance.period.to)}</p>
             </div>
             <select
               value={period}
@@ -219,17 +219,17 @@ export default function AdminDashboardSection({ children }) {
               <div className="font-body text-[14px] mt-1" style={{ color: "rgba(26,19,17,0.55)" }}>Standalone gifts and checkout add-ons</div>
             </div>
             <div className="sm:border-l sm:pl-6" style={{ borderColor: "rgba(123,45,38,0.12)" }}>
-              <div className="font-body text-[14px] font-semibold mb-1" style={{ color: "rgba(26,19,17,0.7)" }}>Total received online</div>
+              <div className="font-body text-[14px] font-semibold mb-1" style={{ color: "rgba(26,19,17,0.7)" }}>Total recorded</div>
               <div className="font-body tabular-nums text-2xl font-semibold" style={{ color: DEEP_RED }}>{money(finance.total)}</div>
               <div className="font-body text-[14px] mt-1" style={{ color: "rgba(26,19,17,0.55)" }}>
-                Gross receipts — before refunds{finance.refundedCount > 0 ? ` (${finance.refundedCount} refunded at original amount)` : ""} and processing fees
+                Completed receipts before processing fees · CPA reports are published separately
               </div>
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 pb-5">
             <div className="font-body text-[13px]" style={{ color: "rgba(26,19,17,0.5)" }}>
               {finance.unallocated > 0 && <span>{money(finance.unallocated)} of the total could not be split between dues and donations. </span>}
-              {finance.coverageFrom && <span>Verified online records since {fmtLongDate(finance.coverageFrom)}.</span>}
+              {finance.coverageFrom && <span>Records on file since {fmtLongDate(finance.coverageFrom)}.</span>}
             </div>
             <Link
               href={txHref}

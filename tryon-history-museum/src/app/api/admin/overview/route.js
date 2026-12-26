@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchCalendarEvents, shiftCoverage, isDocentEvent, getCalendarSyncedAt, calendarEnvStatus } from "@/lib/google-calendar";
+import { transactionSnapshot } from "@/lib/financeSnapshot";
 
 export const dynamic = "force-dynamic";
 
@@ -182,60 +183,14 @@ export async function GET(request) {
       : [])
   );
 
-  // Financial snapshot — admin only, matching the Finances page gate.
-  let finance = null;
-  if (canFinance) {
-    const { data: payments } = await supabase
-      .from("membership_payments")
-      .select("payment_type, membership_fee, additional_donation, amount, payment_date, status")
-      .eq("source", "website")
-      .in("status", ["completed", "refunded"])
-      .gte("payment_date", period.from)
-      .lte("payment_date", period.to)
-      .limit(5000);
+  const finance = canFinance ? await transactionSnapshot(supabase, period) : null;
 
-    const { data: earliest } = await supabase
-      .from("membership_payments")
-      .select("payment_date")
-      .eq("source", "website")
-      .order("payment_date", { ascending: true })
-      .limit(1);
-
-    let dues = 0, donations = 0, total = 0, refundedCount = 0;
-    for (const p of payments || []) {
-      const amount = Number(p.amount) || 0;
-      total += amount;
-      if (p.status === "refunded") refundedCount++;
-      // Donation-type payments count fully as donations — including gifts
-      // large enough to grant complimentary membership, where the recorded
-      // membership_fee is an imputed value, not dues revenue.
-      if (p.payment_type === "donation") {
-        donations += amount;
-      } else {
-        const fee = Number(p.membership_fee) || 0;
-        dues += fee;
-        donations += Number(p.additional_donation ?? amount - fee) || 0;
-      }
-    }
-    const round = (v) => Math.round(v * 100) / 100;
-    finance = {
-      dues: round(dues),
-      donations: round(donations),
-      total: round(total),
-      unallocated: round(total - dues - donations),
-      refundedCount,
-      transactionCount: (payments || []).length,
-      coverageFrom: earliest?.[0]?.payment_date || null,
-      period,
-    };
-  }
-
-  // Recent activity: newest member records, volunteer signups, and (admins
-  // only) online payments — merged chronologically, top 5.
+  // Recent activity: newest member records, volunteer signups, and completed
+  // payments from either channel — merged chronologically, top 5.
   const [recentMembers, recentPayments, recentVolunteers] = await Promise.all([
     supabase.from("members").select("first_name, last_name, created_at").order("created_at", { ascending: false }).limit(5),
     canFinance
-      ? supabase.from("membership_payments").select("donor_name, amount, payment_type, created_at").eq("source", "website").eq("status", "completed").order("created_at", { ascending: false }).limit(5)
+      ? supabase.from("membership_payments").select("donor_name, amount, payment_type, source, created_at").eq("status", "completed").order("created_at", { ascending: false }).limit(5)
       : Promise.resolve({ data: [] }),
     supabase.from("volunteers").select("full_name, created_at").order("created_at", { ascending: false }).limit(5),
   ]);
@@ -247,7 +202,7 @@ export async function GET(request) {
     })),
     ...(recentPayments.data || []).map((p) => ({
       kind: "payment",
-      text: `${p.payment_type === "donation" ? "Online donation" : "Online membership payment"} — $${Number(p.amount || 0).toLocaleString("en-US")}${p.donor_name ? ` from ${p.donor_name}` : ""}`,
+      text: `${p.source === "website" ? "Online" : "Recorded"} ${p.payment_type === "donation" ? "donation" : "membership payment"} — $${Number(p.amount || 0).toLocaleString("en-US")}${p.donor_name ? ` from ${p.donor_name}` : ""}`,
       at: p.created_at,
     })),
     ...(recentVolunteers.data || []).map((v) => ({
