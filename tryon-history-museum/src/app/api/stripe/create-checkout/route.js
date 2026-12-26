@@ -55,13 +55,13 @@ export async function POST(request) {
       ? Math.round(member.last_payment_amount * 100)
       : DEFAULT_AMOUNT_CENTS;
 
-  const productName =
-    (DONOR_LEVEL_LABELS[member.donor_level] ?? "Annual Membership") +
-    " — Tryon History Museum";
+  const productName = chargeAmountCents > 5000
+    ? "Donation + Complimentary Membership — Tryon History Museum"
+    : (DONOR_LEVEL_LABELS[member.donor_level] ?? "Annual Membership") + " — Tryon History Museum";
 
   const level = LEVEL_MAP[member.donor_level] ?? "individual";
   const sessionMeta = {
-    fund:      "membership",
+    fund:      chargeAmountCents > 5000 ? "donation" : "membership",
     level,
     fmv:       MEMBER_BENEFIT_FMV,
     source:    "website",
@@ -82,7 +82,7 @@ export async function POST(request) {
           currency: "usd",
           product_data: {
             name: productName,
-            description: "Tryon History Museum — Annual Membership (1 year)",
+            description: chargeAmountCents > 5000 ? "Museum gift with complimentary one-year membership" : "Tryon History Museum — Annual Membership (1 year)",
           },
           unit_amount: chargeAmountCents,
         },
@@ -91,7 +91,7 @@ export async function POST(request) {
     ],
     metadata: sessionMeta,
     payment_intent_data: {
-      description: `THM Membership — ${LEVEL_DESCRIPTIONS[level] ?? "Individual"}`,
+      description: `THM ${chargeAmountCents > 5000 ? "Donation + Complimentary Membership" : "Membership"} — ${LEVEL_DESCRIPTIONS[level] ?? "Individual"}`,
       metadata: sessionMeta,
     },
     success_url: member.status === "pending"

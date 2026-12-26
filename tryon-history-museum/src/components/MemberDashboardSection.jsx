@@ -1195,7 +1195,11 @@ export default function MemberDashboardSection({service,viewerId}) {
                     >
                       <div>
                         <div className="font-body text-[14px] font-semibold" style={{ color: WARM_BLACK }}>
-                          {tx.payment_type === "new_member"
+                          {tx.created_at >= "2026-12-26T05:00:00" && Number(tx.additional_donation) > 0 && Number(tx.membership_fee) === 0 && Number(tx.amount) > 50
+                            ? "Donation + Complimentary Membership"
+                            : Number(tx.additional_donation) > 0 && Number(tx.membership_fee) === 0
+                            ? "Donation"
+                            : tx.payment_type === "new_member"
                             ? "New Membership"
                             : tx.payment_type === "renewal"
                             ? "Membership Renewal"

@@ -106,8 +106,8 @@ export async function POST(request) {
     if (typeof memberFields.email !== "string" || !memberFields.email.trim()) {
       return NextResponse.json({ error: "An email address is required to send the welcome email and receipt." }, { status: 400 });
     }
-    if (amt < 50 || pType !== "new_member") {
-      return NextResponse.json({ error: "A new-member payment is required to send the welcome email and receipt." }, { status: 400 });
+    if (amt < 50) {
+      return NextResponse.json({ error: "A payment of at least $50 is required to send the welcome email and receipt." }, { status: 400 });
     }
     if (!process.env.RESEND_API_KEY) {
       return NextResponse.json({ error: "Email delivery is temporarily unavailable. The member was not created." }, { status: 503 });
@@ -121,7 +121,7 @@ export async function POST(request) {
     const { computePayment } = await import("@/lib/membershipPricing");
     const computed = computePayment(amt, pDate, pType);
 
-    if (!computed.isDonation) {
+    if (computed.appliesMembership) {
       memberFields.membership_tier = computed.membershipTier;
       memberFields.donor_level = computed.donorLevel;
       memberFields.donor_class = computed.donorLevel;
@@ -134,7 +134,7 @@ export async function POST(request) {
       memberFields.membership_fee = computed.membershipFee;
       memberFields.additional_donation = computed.additionalDonation;
 
-      if (pType === "new_member" && computed.membershipStartDate) {
+      if (computed.membershipStartDate) {
         memberFields.start_date = computed.membershipStartDate;
         memberFields.membership_start_date = computed.membershipStartDate;
       }
@@ -168,7 +168,7 @@ export async function POST(request) {
       amount: amt,
       payment_method: payment_method || "check",
       payment_type: pType,
-      membership_fee: computed.isDonation ? 0 : computed.membershipFee,
+      membership_fee: computed.membershipFee,
       additional_donation: computed.additionalDonation,
       donor_name: `${data.first_name} ${data.last_name}`.trim(),
       donor_email: data.email,
@@ -190,7 +190,8 @@ export async function POST(request) {
       async function deliver(setupLink,setupDeadline){
         const {subject,html}=welcomeEmail({
           firstName:data.first_name,expirationDate:formatDate(data.expiration_date || data.renewal_due_date),
-          amount:amt,paymentDate:formatDate(pDate),setupLink,setupDeadline
+          amount:amt,paymentDate:formatDate(pDate),setupLink,setupDeadline,
+          complimentary:amt>50
         });
         ({data:sendData,error:sendError}=await resend.emails.send({
           from:"Tryon History Museum <info@tryonhistorymuseum.org>",to:email,subject,html

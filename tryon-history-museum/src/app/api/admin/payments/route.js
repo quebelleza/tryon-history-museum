@@ -47,7 +47,7 @@ export async function POST(request) {
       amount,
       payment_method: body.payment_method,
       payment_type: paymentType,
-      membership_fee: computed.isDonation ? 0 : computed.membershipFee,
+      membership_fee: computed.membershipFee,
       additional_donation: computed.additionalDonation,
       donor_name: `${member.first_name} ${member.last_name}`.trim(),
       donor_email: member.email,
@@ -62,7 +62,10 @@ export async function POST(request) {
 
   const { error: replayError } = await supabase.rpc("replay_member_payment_history", { p_member_id: member.id });
   if (replayError) return NextResponse.json({ error: replayError.message }, { status: 500 });
-  const { data: replayedPayment } = await supabase.from("membership_payments").select("*").eq("id", data.id).single();
+  const [{ data: replayedPayment }, { data: updatedMember }] = await Promise.all([
+    supabase.from("membership_payments").select("*").eq("id", data.id).single(),
+    supabase.from("members").select("*").eq("id", member.id).single(),
+  ]);
 
-  return NextResponse.json({ payment: replayedPayment || data });
+  return NextResponse.json({ payment: replayedPayment || data, member: updatedMember });
 }

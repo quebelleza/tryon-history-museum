@@ -8,7 +8,7 @@ const WARM_BLACK = "#1A1311";
 const GOLD_ACCENT = "#C4A35A";
 
 const donationTiers = [
-  { amount: 50, label: "Friend", description: "Help us keep the lights on and the doors open." },
+  { amount: 50, label: "Annual Membership", description: "A year of museum membership." },
   { amount: 100, label: "Gillette Circle", description: "Fund educational materials and exhibit care." },
   { amount: 250, label: "Nina Simone Circle", description: "Support special programs and community events." },
   { amount: 500, label: "Pacolet Society", description: "Make a lasting impact on Tryon's heritage preservation." },
@@ -103,7 +103,7 @@ export default function DonateSection() {
               className="font-body text-[17px] leading-relaxed max-w-[540px] m-0"
               style={{ color: "rgba(255,255,255,0.6)" }}
             >
-              Your tax-deductible gift helps preserve Tryon&apos;s rich history
+              Your gift helps preserve Tryon&apos;s rich history
               and keeps our doors open for future generations.
             </p>
           </FadeIn>
@@ -125,8 +125,9 @@ export default function DonateSection() {
                 className="font-body text-[15px] max-w-[480px] mx-auto"
                 style={{ color: "rgba(26,19,17,0.6)" }}
               >
-                Every contribution makes a difference. Select an amount below or
-                enter a custom donation.
+                Every contribution makes a difference. Exactly $50 is membership dues;
+                a gift above $50 is recorded entirely as a donation and includes a complimentary membership.
+                Select an amount below or enter a custom gift.
               </p>
             </div>
           </FadeIn>
@@ -257,7 +258,7 @@ export default function DonateSection() {
                 {loading
                   ? "Redirecting…"
                   : effectiveAmount >= 1
-                  ? `Donate $${effectiveAmount.toLocaleString()}`
+                  ? `${effectiveAmount === 50 ? "Join for" : "Give"} $${effectiveAmount.toLocaleString()}`
                   : "Select an Amount"}
               </button>
             </div>
@@ -270,7 +271,7 @@ export default function DonateSection() {
               style={{ color: "rgba(26,19,17,0.45)" }}
             >
               The Tryon History Museum is a 501(c)(3) nonprofit organization.
-              All donations are tax-deductible to the extent allowed by law.
+              Membership benefits may affect the deductible amount. Contact the Museum for a tax acknowledgment.
             </p>
           </FadeIn>
         </div>

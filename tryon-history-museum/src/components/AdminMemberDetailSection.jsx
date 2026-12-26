@@ -178,6 +178,7 @@ export default function AdminMemberDetailSection({ memberId }) {
     if (res.ok) {
       const data = await res.json();
       setPayments((prev) => [data.payment, ...prev]);
+      if (data.member) setMember((prev) => ({ ...prev, ...data.member }));
       setShowPaymentForm(false);
       setPaymentForm({
         payment_date: new Date().toISOString().split("T")[0],
@@ -186,6 +187,9 @@ export default function AdminMemberDetailSection({ memberId }) {
         payment_type: "new",
         notes: "",
       });
+    } else {
+      const data = await res.json();
+      setEditPaymentMsg(data.error || "Payment could not be saved.");
     }
   }
 
@@ -530,6 +534,9 @@ export default function AdminMemberDetailSection({ memberId }) {
 
           {showPaymentForm && (
             <form onSubmit={handleAddPayment} className="mb-6 p-4" style={{ background: "rgba(196,163,90,0.04)", border: "1px solid rgba(196,163,90,0.1)" }}>
+              <p className="font-body text-[12px] mt-0 mb-4" style={{ color: "rgba(26,19,17,0.65)" }}>
+                $50 records as dues. More than $50 records entirely as a donation and includes a complimentary one-year membership.
+              </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
                 <div>
                   <label className={labelCls} style={labelStyle}>Date</label>

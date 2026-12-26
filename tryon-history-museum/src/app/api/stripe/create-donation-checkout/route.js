@@ -37,8 +37,8 @@ export async function POST(request) {
           price_data: {
             currency: "usd",
             product_data: {
-              name: "Donation — Tryon History Museum",
-              description: `Tax-deductible donation of $${amountDollars} to the Tryon History Museum`,
+              name: `${amount === 5000 ? "Annual Membership" : "Donation"} — Tryon History Museum`,
+              description: amount === 5000 ? "Annual museum membership" : `Gift of $${amountDollars} to the Tryon History Museum${amount > 5000 ? " with complimentary membership" : ""}`,
             },
             unit_amount: amount,
           },
@@ -46,15 +46,15 @@ export async function POST(request) {
         },
       ],
       metadata: {
-        fund:         "donation",
+        fund:         amount === 5000 ? "membership" : "donation",
         fmv:          MEMBER_BENEFIT_FMV,
         source:       "website",
         payment_type: "donation",
       },
       payment_intent_data: {
-        description: `THM Donation — $${amountDollars}`,
+        description: `THM ${amount === 5000 ? "Membership" : "Donation"} — $${amountDollars}`,
         metadata: {
-          fund:   "donation",
+          fund:   amount === 5000 ? "membership" : "donation",
           fmv:    MEMBER_BENEFIT_FMV,
           source: "website",
         },

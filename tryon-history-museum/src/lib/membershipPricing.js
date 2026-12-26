@@ -4,15 +4,9 @@
  *
  * Payment types: "new_member", "renewal", "donation"
  *
- * Fee schedule (new_member / renewal):
- *   $50        → Individual, $50 fee, $0 donation, donor_level none, label member
- *   $51–$99    → Individual, $50 fee, remainder donation, donor_level none, label member
- *   $100–$249  → Individual, $50 fee, remainder donation, donor_level gillette, label gillette
- *   $250–$499  → Individual, $50 fee, remainder donation, donor_level simone, label simone
- *   $500–$999  → Individual, $50 fee, remainder donation, donor_level pacolet, label pacolet
- *   $1,000+    → Individual, $50 fee, remainder donation, donor_level fitzgerald, label fitzgerald
- *
- * Donation: full amount recorded as donation, no membership changes.
+ * New payments: $50 is dues; amounts above $50 are entirely donations
+ * with a complimentary one-year Individual membership. Smaller gifts do
+ * not create a membership. Older ledger entries retain their original split.
  */
 
 const INDIVIDUAL_FEE = 50;
@@ -54,18 +48,17 @@ export function computeMembership(paymentAmount, paymentDate, paymentType = "new
   const date = paymentDate ? new Date(paymentDate + "T12:00:00") : new Date();
   const renewalDueDate = formatDatePlusYear(date);
 
-  if (paymentType === "donation" || amt < INDIVIDUAL_FEE) return donationOnly(amt);
+  if (amt < INDIVIDUAL_FEE) return donationOnly(amt);
 
   const { donorLevel, donorLevelLabel, memberLabel } = donorDetails(amt);
 
-  // All memberships are Individual at $50; amounts above $50 accrue as additional donation
+  // A gift over $50 includes membership at no additional charge.
   const membershipTier = "individual";
-  const membershipFee = INDIVIDUAL_FEE;
-
+  const membershipFee = amt === INDIVIDUAL_FEE ? INDIVIDUAL_FEE : 0;
   const additionalDonation = Math.round((amt - membershipFee) * 100) / 100;
 
   return {
-    isDonation: false,
+    isDonation: additionalDonation > 0,
     appliesMembership: true,
     membershipTier,
     membershipFee,
@@ -114,9 +107,24 @@ export function isMembershipDue(renewalDueDate, paymentDate) {
 export function computePayment(paymentAmount, paymentDate, paymentType = "new_member", member = {}) {
   const amount = parseFloat(paymentAmount) || 0;
   if (amount < INDIVIDUAL_FEE) return donationOnly(amount);
-  if (member.existing && !isMembershipDue(member.renewalDueDate, paymentDate)) return donationOnly(amount);
-  return computeMembership(amount, paymentDate, paymentType === "new_member" ? "new_member" : "renewal");
+  const computed = computeMembership(amount, paymentDate, !member.existing ? "new_member" : "renewal");
+  if (member.existing && member.renewalDueDate && member.renewalDueDate > computed.renewalDueDate) {
+    computed.renewalDueDate = member.renewalDueDate;
+  }
+  return computed;
 }
+
+// Used only when replaying records that predate the new accounting policy.
+function legacyPayment(paymentAmount, paymentDate, paymentType, member) {
+  const amount = parseFloat(paymentAmount) || 0;
+  if (amount < INDIVIDUAL_FEE || (member.existing && !isMembershipDue(member.renewalDueDate, paymentDate))) {
+    return donationOnly(amount);
+  }
+  const computed = computeMembership(amount, paymentDate, paymentType);
+  return { ...computed, isDonation: false, membershipFee: INDIVIDUAL_FEE, additionalDonation: Math.round((amount - INDIVIDUAL_FEE) * 100) / 100 };
+}
+
+export const GIVING_POLICY_CUTOFF = "2026-12-26T05:00:00Z"; // Midnight Eastern on December 26.
 
 export function replayMembershipPayments(payments) {
   let renewalDueDate = null;
@@ -124,7 +132,13 @@ export function replayMembershipPayments(payments) {
   const replayed = [...payments]
     .sort((a, b) => String(a.payment_date).localeCompare(String(b.payment_date)) || String(a.created_at || a.id).localeCompare(String(b.created_at || b.id)))
     .map((payment) => {
-      const computed = computePayment(payment.amount, payment.payment_date, payment.payment_type, { existing: true, renewalDueDate });
+      const member = { existing: true, renewalDueDate };
+      const newPolicy = payment.created_at
+        ? new Date(payment.created_at).getTime() >= new Date(GIVING_POLICY_CUTOFF).getTime()
+        : payment.payment_date >= "2026-12-26";
+      const computed = newPolicy
+        ? computePayment(payment.amount, payment.payment_date, payment.payment_type, member)
+        : legacyPayment(payment.amount, payment.payment_date, payment.payment_type, member);
       if (computed.appliesMembership) {
         renewalDueDate = computed.renewalDueDate;
         membershipStartDate ||= payment.payment_date;
@@ -134,12 +148,12 @@ export function replayMembershipPayments(payments) {
   return { payments: replayed, renewalDueDate, membershipStartDate };
 }
 
-/** Fair-market value of membership benefits in dollars (string for Stripe metadata). */
-export const MEMBER_BENEFIT_FMV = "0";
+/** Fair-market value needs review before making any tax-deductibility claim. */
+export const MEMBER_BENEFIT_FMV = "not_assessed";
 
 /**
- * Donation-origin membership. Existing members only apply dues when expired,
- * missing a renewal date, or due within 30 days of the payment date.
+ * A qualifying gift includes a complimentary membership, even when the
+ * member was already active. A smaller gift remains donation only.
  */
 export function computeDonationMembership(paymentAmount, paymentDate, member = {}) {
   const computed = computePayment(paymentAmount, paymentDate, "donation", member);

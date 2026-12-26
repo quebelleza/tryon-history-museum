@@ -30,7 +30,7 @@ const TIERS = [
     id: "gillette",
     label: "Gillette Circle",
     priceDisplay: "$100–$249",
-    tagline: "Supporting member",
+    tagline: "Donation with complimentary membership",
     min: 100,
     max: 249,
     fixed: false,
@@ -39,7 +39,7 @@ const TIERS = [
     id: "simone",
     label: "Nina Simone Circle",
     priceDisplay: "$250–$499",
-    tagline: "Sustaining member",
+    tagline: "Donation with complimentary membership",
     min: 250,
     max: 499,
     fixed: false,
@@ -48,7 +48,7 @@ const TIERS = [
     id: "pacolet",
     label: "Pacolet Society",
     priceDisplay: "$500–$999",
-    tagline: "Patron member",
+    tagline: "Donation with complimentary membership",
     min: 500,
     max: 999,
     fixed: false,
@@ -57,7 +57,7 @@ const TIERS = [
     id: "fitzgerald",
     label: "Fitzgerald Society",
     priceDisplay: "$1,000+",
-    tagline: "Benefactor",
+    tagline: "Donation with complimentary membership",
     min: 1000,
     max: null,
     fixed: false,
@@ -589,8 +589,8 @@ export default function MembershipSection() {
                 className="font-body text-[15px] leading-[1.7] m-0"
                 style={{ color: "rgba(26,19,17,0.6)" }}
               >
-                Donors contributing $100 or more annually receive full
-                membership benefits as our thank-you.
+                Gifts above $50 are recorded entirely as donations and include
+                a complimentary one-year membership. A $50 payment is annual dues.
               </p>
             </div>
           </FadeIn>
