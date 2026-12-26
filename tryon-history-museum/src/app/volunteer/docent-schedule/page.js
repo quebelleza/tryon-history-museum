@@ -21,8 +21,9 @@ export default function DocentSchedulePage() {
         ]}
       />
       <Nav />
+      <div aria-hidden="true" className="h-[108px] lg:h-[124px]" />
       <section
-        className="pt-40 pb-12 md:pt-48 md:pb-16"
+        className="py-12 md:py-16"
         style={{ background: "linear-gradient(160deg, #1A1311 0%, #8B1A1A 55%, #7B2D26 100%)" }}
       >
         <div className="max-w-[1100px] mx-auto px-5 md:px-8">
@@ -33,22 +34,17 @@ export default function DocentSchedulePage() {
             Schedule a docent shift
           </h1>
           <p className="font-body text-base md:text-lg leading-relaxed max-w-[650px] m-0" style={{ color: "rgba(250,248,245,0.82)" }}>
-            Pick a date that works for you and reserve your place at the museum. We look forward to seeing you on Maple Street.
+            Your time helps keep the museum open and welcoming. We look forward to seeing you on Maple Street.
           </p>
         </div>
       </section>
 
       <section className="py-12 md:py-20">
         <div className="max-w-[1100px] mx-auto px-5 md:px-8">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-7">
-            <div>
-              <h2 className="font-display text-3xl md:text-4xl font-light mb-3" style={{ color: "#1A1311" }}>
-                Choose your shift
-              </h2>
-              <p className="font-body text-[15px] leading-relaxed m-0 max-w-[680px]" style={{ color: "rgba(26,19,17,0.7)" }}>
-                Select an available date and time below, then finish the booking in Google Calendar. You&apos;ll receive a confirmation by email.
-              </p>
-            </div>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-7">
+            <p className="font-body text-[15px] leading-relaxed m-0 max-w-[680px]" style={{ color: "rgba(26,19,17,0.7)" }}>
+              Select an available date and time below, then finish the booking in Google Calendar. You&apos;ll receive a confirmation by email.
+            </p>
             <a
               href={BOOKING_URL}
               target="_blank"
