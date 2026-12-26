@@ -8,6 +8,7 @@ const BOOKING_URL =
 export const metadata = {
   title: "Schedule a Docent Shift | Tryon History Museum",
   description: "Choose and book an available docent shift at the Tryon History Museum.",
+  robots: { index: false, follow: false },
 };
 
 export default function DocentSchedulePage() {
