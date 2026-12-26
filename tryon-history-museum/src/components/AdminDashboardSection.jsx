@@ -187,13 +187,12 @@ export default function AdminDashboardSection({ children }) {
         </div>
       </div>
 
-      {children}
-      {/* All completed member payments and donations, matching Finances */}
+      {/* Put current receipts first so a new payment appears above the CPA statement. */}
       {canFinance && finance && (
         <div className="mb-6" style={{ ...PANEL, borderColor: "rgba(123,45,38,0.2)" }}>
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4" style={{ background: DEEP_RED }}>
             <div className="font-display text-xl" style={{ color: "#FFFDF9" }}>
-              Memberships &amp; donations
+              Current receipts · memberships &amp; donations
               <p className="font-body text-sm mt-1">Website and staff entries · {fmtLongDate(finance.period.from)} – {fmtLongDate(finance.period.to)}</p>
             </div>
             <select
@@ -216,7 +215,7 @@ export default function AdminDashboardSection({ children }) {
             <div className="sm:border-l sm:pl-6" style={{ borderColor: "rgba(123,45,38,0.12)" }}>
               <div className="font-body text-[14px] font-semibold mb-1" style={{ color: "rgba(26,19,17,0.7)" }}>Donations</div>
               <div className="font-body tabular-nums text-2xl font-semibold" style={{ color: WARM_BLACK }}>{money(finance.donations)}</div>
-              <div className="font-body text-[14px] mt-1" style={{ color: "rgba(26,19,17,0.55)" }}>Standalone gifts and checkout add-ons</div>
+              <div className="font-body text-[14px] mt-1" style={{ color: "rgba(26,19,17,0.55)" }}>Gifts and amounts beyond membership dues</div>
             </div>
             <div className="sm:border-l sm:pl-6" style={{ borderColor: "rgba(123,45,38,0.12)" }}>
               <div className="font-body text-[14px] font-semibold mb-1" style={{ color: "rgba(26,19,17,0.7)" }}>Total recorded</div>
@@ -241,6 +240,8 @@ export default function AdminDashboardSection({ children }) {
           </div>
         </div>
       )}
+
+      {children}
 
       {/* Main grid: left column (2/3) + right column (1/3) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6 items-start">
