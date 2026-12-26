@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import FadeIn from "./FadeIn";
 
 const DEEP_RED = "#7B2D26";
@@ -175,6 +176,20 @@ export default function VolunteerSection() {
               something they didn&apos;t before &mdash; that&apos;s your work too.
             </p>
           </FadeIn>
+          <FadeIn delay={0.1}>
+            <div className="mt-9 flex flex-col sm:flex-row sm:items-center gap-4">
+              <Link
+                href="/volunteer/docent-schedule"
+                className="inline-block w-fit px-6 py-3 font-body text-[14px] font-semibold no-underline transition-colors hover:bg-white hover:text-[#7B2D26]"
+                style={{ color: WARM_BLACK, background: GOLD_ACCENT }}
+              >
+                Book a docent shift →
+              </Link>
+              <span className="font-body text-[14px]" style={{ color: "rgba(250,248,245,0.75)" }}>
+                Already a docent? Choose your next date.
+              </span>
+            </div>
+          </FadeIn>
         </div>
       </section>
 
@@ -313,7 +328,7 @@ export default function VolunteerSection() {
       </section>
 
       {/* Volunteer Interest Form */}
-      <section className="py-16 md:py-24" style={{ background: "#F5F0EB" }}>
+      <section id="volunteer-interest-form" className="py-16 md:py-24" style={{ background: "#F5F0EB" }}>
         <div className="max-w-[720px] mx-auto px-5 md:px-8">
           <FadeIn>
             <div

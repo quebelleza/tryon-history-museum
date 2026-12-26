@@ -36,6 +36,7 @@ const navItems = [
     children: [
       { name: "Become a Member", href: "/membership" },
       { name: "Volunteer", href: "/volunteer" },
+      { name: "Docent Shifts", href: "/volunteer/docent-schedule" },
       { name: "Board Application", href: "/board-application" },
       { name: "Donate", href: "/donate" },
     ],
