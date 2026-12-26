@@ -49,6 +49,12 @@ export default async function sitemap() {
       priority: 0.7,
     },
     {
+      url: `${BASE_URL}/volunteer/docent-schedule`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.6,
+    },
+    {
       url: `${BASE_URL}/gift-shop`,
       lastModified: new Date(),
       changeFrequency: "monthly",
