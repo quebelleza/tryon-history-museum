@@ -79,6 +79,18 @@ test('finance migration applies and backfills a valid allocation', async () => {
   assert.equal(Number(after.rows[0].additional_donation), 25);
 
   await db.exec(await fs.readFile('supabase/migrations/20261230180817_fund_account_receipts.sql', 'utf8'));
+  // Production inherited this trigger from the original payments schema.
+  await db.exec(`
+    create function public.sync_last_payment_to_member() returns trigger language plpgsql as $$
+    begin
+      update members set last_payment_date = new.payment_date,
+        last_payment_amount = new.amount where id = new.member_id;
+      return new;
+    end; $$;
+    create trigger sync_payment_on_insert after insert on public.membership_payments
+      for each row execute function public.sync_last_payment_to_member();
+  `);
+  await db.exec(await fs.readFile('supabase/migrations/20261230200000_fix_payment_sync_search_path.sql', 'utf8'));
   const fund = await db.query("select id from public.giving_designations where name = 'Capital Campaign'");
   const memberId = (await db.query('select id from public.members limit 1')).rows[0].id;
   const donation = await db.query(`select public.record_admin_payment(
@@ -116,20 +128,20 @@ test('finance migration applies and backfills a valid allocation', async () => {
 
   // A gift entered now with an April date must preserve an October legacy dues
   // payment and the October renewal date.
-  const colin = await db.query(`insert into public.members(first_name,last_name,email)
-    values ('Colin','Thompson','colin@example.com') returning id`);
+  const legacyMember = await db.query(`insert into public.members(first_name,last_name,email)
+    values ('Legacy','Member','legacy@example.com') returning id`);
   await db.query(`insert into public.membership_payments(
     member_id,payment_date,created_at,amount,payment_method,payment_type,membership_fee,additional_donation)
-    values ($1,'2026-10-16','2026-10-16 12:00:00-04',50,'stripe','donation',50,0)`, [colin.rows[0].id]);
+    values ($1,'2026-10-16','2026-10-16 12:00:00-04',50,'stripe','donation',50,0)`, [legacyMember.rows[0].id]);
   await db.exec(await fs.readFile('supabase/migrations/20261230194500_preserve_legacy_dues_on_backdated_gifts.sql', 'utf8'));
   await db.query(`select public.record_admin_payment(
     $1::uuid,null,null,'2026-04-01'::date,1000,'check','donation',
-    $2::uuid,'capital_campaign',null,null)`, [colin.rows[0].id, fund.rows[0].id]);
-  const colinPayments = await db.query(`select payment_date,membership_fee,additional_donation
-    from public.membership_payments where member_id=$1 order by payment_date`, [colin.rows[0].id]);
-  assert.deepEqual(colinPayments.rows.map((row) => [Number(row.membership_fee), Number(row.additional_donation)]),
+    $2::uuid,'capital_campaign',null,null)`, [legacyMember.rows[0].id, fund.rows[0].id]);
+  const legacyPayments = await db.query(`select payment_date,membership_fee,additional_donation
+    from public.membership_payments where member_id=$1 order by payment_date`, [legacyMember.rows[0].id]);
+  assert.deepEqual(legacyPayments.rows.map((row) => [Number(row.membership_fee), Number(row.additional_donation)]),
     [[0, 1000], [50, 0]]);
-  const colinStatus = await db.query('select renewal_due_date from public.members where id=$1', [colin.rows[0].id]);
-  assert.equal(new Date(colinStatus.rows[0].renewal_due_date).toISOString().slice(0, 10), '2027-10-16');
+  const legacyStatus = await db.query('select renewal_due_date from public.members where id=$1', [legacyMember.rows[0].id]);
+  assert.equal(new Date(legacyStatus.rows[0].renewal_due_date).toISOString().slice(0, 10), '2027-10-16');
   await db.close();
 });
