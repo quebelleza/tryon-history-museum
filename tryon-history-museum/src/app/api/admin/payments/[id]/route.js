@@ -33,10 +33,13 @@ export async function PATCH(request, { params }) {
 
   const { data: original, error: originalError } = await supabase
     .from("membership_payments")
-    .select("member_id")
+    .select("member_id, payment_method, source, status")
     .eq("id", id)
     .single();
   if (originalError) return NextResponse.json({ error: originalError.message }, { status: 404 });
+  if (original.payment_method === "stripe" || original.source !== "admin" || original.status !== "completed") {
+    return NextResponse.json({ error: "Only completed staff-entered payments can be edited here." }, { status: 400 });
+  }
 
   const { error } = await supabase.rpc("correct_admin_payment", {
     p_payment_id: id,
@@ -70,10 +73,13 @@ export async function DELETE(request, { params }) {
   const { id } = await params;
   const { data: payment, error: fetchError } = await supabase
     .from("membership_payments")
-    .select("member_id")
+    .select("member_id, payment_method")
     .eq("id", id)
     .single();
   if (fetchError) return NextResponse.json({ error: fetchError.message }, { status: 404 });
+  if (payment.payment_method === "stripe") {
+    return NextResponse.json({ error: "Online payments cannot be voided here." }, { status: 400 });
+  }
   const { error } = await supabase.rpc("void_admin_payment", { p_payment_id: id });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
