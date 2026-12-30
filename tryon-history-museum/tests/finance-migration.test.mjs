@@ -130,10 +130,17 @@ test('finance migration applies and backfills a valid allocation', async () => {
   // payment and the October renewal date.
   const legacyMember = await db.query(`insert into public.members(first_name,last_name,email)
     values ('Legacy','Member','legacy@example.com') returning id`);
-  await db.query(`insert into public.membership_payments(
+  const legacyStripe = await db.query(`insert into public.membership_payments(
     member_id,payment_date,created_at,amount,payment_method,payment_type,membership_fee,additional_donation)
-    values ($1,'2026-10-16','2026-10-16 12:00:00-04',50,'stripe','donation',50,0)`, [legacyMember.rows[0].id]);
+    values ($1,'2026-10-16','2026-10-16 12:00:00-04',50,'stripe','donation',50,0)
+    returning id`, [legacyMember.rows[0].id]);
   await db.exec(await fs.readFile('supabase/migrations/20261230194500_preserve_legacy_dues_on_backdated_gifts.sql', 'utf8'));
+  await db.exec(await fs.readFile('supabase/migrations/20261230201000_protect_legacy_stripe_payments.sql', 'utf8'));
+  await assert.rejects(db.query('select public.void_admin_payment($1::uuid)', [legacyStripe.rows[0].id]),
+    /Only completed staff-entered payments/);
+  await assert.rejects(db.query(`select public.correct_admin_payment($1::uuid,'2026-10-16'::date,
+    50,'check','donation',null,'unconfirmed',null,null)`, [legacyStripe.rows[0].id]),
+  /Only staff-entered payments/);
   await db.query(`select public.record_admin_payment(
     $1::uuid,null,null,'2026-04-01'::date,1000,'check','donation',
     $2::uuid,'capital_campaign',null,null)`, [legacyMember.rows[0].id, fund.rows[0].id]);

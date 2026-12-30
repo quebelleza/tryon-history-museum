@@ -765,7 +765,7 @@ export default function AdminMemberDetailSection({ memberId }) {
                         <td className="px-3 py-2 whitespace-nowrap">
                           {p.status === "completed" && <a href={`/api/receipts/${p.id}`} target="_blank" rel="noopener noreferrer" className="font-body text-[11px] uppercase mr-3" style={{ color: GOLD_ACCENT }}>Print receipt</a>}
                           {p.status === "completed" && (member.email || p.donor_email) && <button type="button" disabled={emailReceiptId === p.id} onClick={() => handleEmailReceipt(p.id)} className="font-body text-[11px] uppercase bg-transparent border-none cursor-pointer mr-3" style={{ color: GOLD_ACCENT }}>{emailReceiptId === p.id ? "Sending…" : "Email receipt"}</button>}
-                          {p.status === "completed" && p.source === "admin" && <>
+                          {p.status === "completed" && p.source === "admin" && p.payment_method !== "stripe" && <>
                           <button
                             onClick={() => startEditPayment(p)}
                             className="font-body text-[11px] uppercase font-semibold bg-transparent border-none cursor-pointer mr-3"
