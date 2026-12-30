@@ -10,6 +10,11 @@ const WARM_BLACK = "#1A1311";
 const GOLD_ACCENT = "#C4A35A";
 const DEEP_RED = "#7B2D26";
 const MUTED_RED = "#A8584F";
+const ACCOUNT_CHOICES = [
+  ["unconfirmed", "Account to confirm"],
+  ["general_exhibits", "General / Exhibits account"],
+  ["capital_campaign", "Capital Campaign account"],
+];
 
 function formatDate(dateStr) {
   if (!dateStr) return "—";
@@ -72,6 +77,8 @@ export default function AdminMemberDetailSection({ memberId }) {
   const router = useRouter();
   const [member, setMember] = useState(null);
   const [payments, setPayments] = useState([]);
+  const [designations, setDesignations] = useState([]);
+  const [emailReceiptId, setEmailReceiptId] = useState(null);
   const [assignments, setAssignments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -84,6 +91,9 @@ export default function AdminMemberDetailSection({ memberId }) {
     amount: "",
     payment_method: "check",
     payment_type: "new",
+    designation_id: "",
+    deposit_account: "unconfirmed",
+    reference_number: "",
     notes: "",
   });
 
@@ -113,6 +123,10 @@ export default function AdminMemberDetailSection({ memberId }) {
       setPayments(data.payments || []);
       setAssignments(data.assignments || []);
       setRole(data.role || null);
+      if (data.role === "admin") {
+        const fundResponse = await fetch("/api/admin/designations");
+        if (fundResponse.ok) setDesignations((await fundResponse.json()).designations || []);
+      }
       setLoading(false);
     }
     load();
@@ -166,6 +180,7 @@ export default function AdminMemberDetailSection({ memberId }) {
 
   async function handleAddPayment(e) {
     e.preventDefault();
+    setEditPaymentMsg(null);
     const res = await fetch("/api/admin/payments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -185,6 +200,9 @@ export default function AdminMemberDetailSection({ memberId }) {
         amount: "",
         payment_method: "check",
         payment_type: "new",
+        designation_id: "",
+        deposit_account: "unconfirmed",
+        reference_number: "",
         notes: "",
       });
     } else {
@@ -200,6 +218,9 @@ export default function AdminMemberDetailSection({ memberId }) {
       amount: p.amount || "",
       payment_type: p.payment_type || "new_member",
       payment_method: p.payment_method || "check",
+      designation_id: p.payment_allocations?.length === 1 ? (p.payment_allocations[0].designation_id || "") : "",
+      deposit_account: p.deposit_account || "unconfirmed",
+      reference_number: p.reference_number || "",
       notes: p.notes || "",
     });
     setEditPaymentMsg(null);
@@ -235,16 +256,32 @@ export default function AdminMemberDetailSection({ memberId }) {
     const res = await fetch(`/api/admin/payments/${paymentId}`, { method: "DELETE" });
     if (res.ok) {
       const data = await res.json();
-      setPayments((prev) => prev.filter((p) => p.id !== paymentId));
+      setPayments((prev) => prev.map((p) => p.id === paymentId ? { ...p, status: "voided" } : p));
       if (data.member) setMember((prev) => ({ ...prev, ...data.member }));
       setDeletingPaymentId(null);
-      setDeletePaymentMsg("Payment deleted.");
+      setDeletePaymentMsg("Payment voided; the audit record was kept.");
       setTimeout(() => setDeletePaymentMsg(null), 4000);
     } else {
       const data = await res.json();
-      setDeletePaymentMsg(data.error || "Failed to delete payment.");
+      setDeletePaymentMsg(data.error || "Failed to void payment.");
     }
     setDeletePaymentSaving(false);
+  }
+
+  async function handleEmailReceipt(paymentId) {
+    setEmailReceiptId(paymentId);
+    setEditPaymentMsg(null);
+    try {
+      const response = await fetch(`/api/admin/receipts/${paymentId}/email`, { method: "POST" });
+      const result = await response.json();
+      setEditPaymentMsg(response.ok
+        ? `Receipt sent to ${result.recipient}.${result.auditWarning ? ` ${result.auditWarning}` : ""}`
+        : result.error || "Receipt could not be sent.");
+    } catch {
+      setEditPaymentMsg("Receipt could not be sent. Please try again.");
+    } finally {
+      setEmailReceiptId(null);
+    }
   }
 
   if (loading) {
@@ -564,6 +601,23 @@ export default function AdminMemberDetailSection({ memberId }) {
                     <option value="upgrade">Upgrade</option>
                   </select>
                 </div>
+                {Number(paymentForm.amount) > 0 && Number(paymentForm.amount) !== 50 && <div>
+                  <label className={labelCls} style={labelStyle}>Donation fund</label>
+                  <select required value={paymentForm.designation_id} onChange={(e) => setPaymentForm((p) => ({ ...p, designation_id: e.target.value }))} className="w-full font-body text-sm px-3 py-2" style={fieldStyle}>
+                    <option value="">Choose a fund</option>
+                    {designations.filter((item) => item.active).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </div>}
+                <div>
+                  <label className={labelCls} style={labelStyle}>Receiving account</label>
+                  <select value={paymentForm.deposit_account} onChange={(e) => setPaymentForm((p) => ({ ...p, deposit_account: e.target.value }))} className="w-full font-body text-sm px-3 py-2" style={fieldStyle}>
+                    {ACCOUNT_CHOICES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelCls} style={labelStyle}>Check / deposit reference</label>
+                  <input value={paymentForm.reference_number} onChange={(e) => setPaymentForm((p) => ({ ...p, reference_number: e.target.value }))} className="w-full font-body text-sm px-3 py-2" style={fieldStyle} placeholder="Optional reference" />
+                </div>
                 <div className="sm:col-span-2">
                   <label className={labelCls} style={labelStyle}>Notes</label>
                   <input type="text" value={paymentForm.notes} onChange={(e) => setPaymentForm((p) => ({ ...p, notes: e.target.value }))} className="w-full font-body text-sm px-3 py-2 outline-none" style={fieldStyle} placeholder="Optional notes" />
@@ -576,12 +630,12 @@ export default function AdminMemberDetailSection({ memberId }) {
           )}
 
           {editPaymentMsg && (
-            <div className="mb-4 p-3 font-body text-[13px]" style={{ background: editPaymentMsg.includes("success") ? "rgba(45,106,79,0.06)" : "rgba(123,45,38,0.06)", color: editPaymentMsg.includes("success") ? "#2D6A4F" : DEEP_RED }}>
+            <div className="mb-4 p-3 font-body text-[13px]" style={{ background: /success|^Receipt sent/.test(editPaymentMsg) ? "rgba(45,106,79,0.06)" : "rgba(123,45,38,0.06)", color: /success|^Receipt sent/.test(editPaymentMsg) ? "#2D6A4F" : DEEP_RED }}>
               {editPaymentMsg}
             </div>
           )}
           {deletePaymentMsg && (
-            <div className="mb-4 p-3 font-body text-[13px]" style={{ background: deletePaymentMsg === "Payment deleted." ? "rgba(45,106,79,0.06)" : "rgba(123,45,38,0.06)", color: deletePaymentMsg === "Payment deleted." ? "#2D6A4F" : DEEP_RED }}>
+            <div className="mb-4 p-3 font-body text-[13px]" style={{ background: deletePaymentMsg.startsWith("Payment voided") ? "rgba(45,106,79,0.06)" : "rgba(123,45,38,0.06)", color: deletePaymentMsg.startsWith("Payment voided") ? "#2D6A4F" : DEEP_RED }}>
               {deletePaymentMsg}
             </div>
           )}
@@ -595,7 +649,7 @@ export default function AdminMemberDetailSection({ memberId }) {
               <table className="w-full border-collapse">
                 <thead>
                   <tr style={{ borderBottom: "1px solid rgba(123,45,38,0.08)" }}>
-                    {["Date", "Total", "Fee", "Donation", "Method", "Type", "Notes", ""].map((h) => (
+                    {["Date", "Total", "Fee", "Donation", "Fund", "Account", "Method", "Type", "Notes", ""].map((h) => (
                       <th key={h} className="text-left font-body text-[10px] uppercase font-semibold px-3 py-2" style={{ letterSpacing: "0.1em", color: MUTED_RED }}>{h}</th>
                     ))}
                   </tr>
@@ -604,7 +658,7 @@ export default function AdminMemberDetailSection({ memberId }) {
                   {payments.map((p) => (
                     editingPaymentId === p.id ? (
                       <tr key={p.id} style={{ borderBottom: "1px solid rgba(196,163,90,0.15)", background: "rgba(196,163,90,0.03)" }}>
-                        <td className="px-3 py-2" colSpan={8}>
+                        <td className="px-3 py-2" colSpan={10}>
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-3">
                             <div>
                               <label className={labelCls} style={labelStyle}>Date</label>
@@ -629,9 +683,24 @@ export default function AdminMemberDetailSection({ memberId }) {
                               <select value={editPaymentForm.payment_method} onChange={(e) => setEditPaymentForm((f) => ({ ...f, payment_method: e.target.value }))} className="w-full font-body text-sm px-3 py-2 outline-none cursor-pointer" style={fieldStyle}>
                                 <option value="cash">Cash</option>
                                 <option value="check">Check</option>
-                                <option value="stripe">Credit Card</option>
                                 <option value="other">Other</option>
                               </select>
+                            </div>
+                            {Number(editPaymentForm.amount) !== 50 && <div>
+                              <label className={labelCls} style={labelStyle}>Donation fund</label>
+                              <select required={p.payment_allocations?.length <= 1} value={editPaymentForm.designation_id} onChange={(e) => setEditPaymentForm((f) => ({ ...f, designation_id: e.target.value }))} className="w-full font-body text-sm px-3 py-2" style={fieldStyle}>
+                                <option value="">Choose a fund</option>
+                                {designations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                              </select>
+                              {p.payment_allocations?.length > 1 && <small>Split allocations are managed in Transactions.</small>}
+                            </div>}
+                            <div>
+                              <label className={labelCls} style={labelStyle}>Receiving account</label>
+                              <select value={editPaymentForm.deposit_account} onChange={(e) => setEditPaymentForm((f) => ({ ...f, deposit_account: e.target.value }))} className="w-full font-body text-sm px-3 py-2" style={fieldStyle}>{ACCOUNT_CHOICES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+                            </div>
+                            <div>
+                              <label className={labelCls} style={labelStyle}>Check / deposit reference</label>
+                              <input value={editPaymentForm.reference_number} onChange={(e) => setEditPaymentForm((f) => ({ ...f, reference_number: e.target.value }))} className="w-full font-body text-sm px-3 py-2" style={fieldStyle} />
                             </div>
                             <div className="sm:col-span-2">
                               <label className={labelCls} style={labelStyle}>Notes</label>
@@ -659,9 +728,9 @@ export default function AdminMemberDetailSection({ memberId }) {
                       </tr>
                     ) : deletingPaymentId === p.id ? (
                       <tr key={p.id} style={{ borderBottom: "1px solid rgba(123,45,38,0.15)", background: "rgba(123,45,38,0.03)" }}>
-                        <td className="px-3 py-3" colSpan={8}>
+                        <td className="px-3 py-3" colSpan={10}>
                           <p className="font-body text-[13px] mb-3 mt-0" style={{ color: DEEP_RED }}>
-                            Are you sure you want to delete this payment record? This cannot be undone.
+                            Void this staff-entered payment? It will remain in the audit record and no longer count in financial totals.
                           </p>
                           <div className="flex gap-3">
                             <button
@@ -670,7 +739,7 @@ export default function AdminMemberDetailSection({ memberId }) {
                               className="font-body text-[11px] font-semibold uppercase cursor-pointer disabled:opacity-50"
                               style={{ letterSpacing: "0.08em", color: "#FFFDF9", background: DEEP_RED, padding: "8px 18px", border: "none" }}
                             >
-                              {deletePaymentSaving ? "Deleting…" : "Confirm"}
+                              {deletePaymentSaving ? "Voiding…" : "Confirm void"}
                             </button>
                             <button
                               onClick={() => setDeletingPaymentId(null)}
@@ -688,10 +757,15 @@ export default function AdminMemberDetailSection({ memberId }) {
                         <td className="px-3 py-2 font-body text-[13px] font-semibold" style={{ color: WARM_BLACK }}>${parseFloat(p.amount).toFixed(2)}</td>
                         <td className="px-3 py-2 font-body text-[13px]" style={{ color: "rgba(26,19,17,0.6)" }}>{p.membership_fee != null ? `$${parseFloat(p.membership_fee).toFixed(2)}` : "—"}</td>
                         <td className="px-3 py-2 font-body text-[13px]" style={{ color: p.additional_donation > 0 ? GOLD_ACCENT : "rgba(26,19,17,0.4)" }}>{p.additional_donation != null ? `$${parseFloat(p.additional_donation).toFixed(2)}` : "—"}</td>
+                        <td className="px-3 py-2 font-body text-[12px]">{p.payment_allocations?.map((a) => a.giving_designations?.name || "Fund not recorded").join(", ") || (Number(p.additional_donation) > 0 ? "Fund not recorded" : "—")}</td>
+                        <td className="px-3 py-2 font-body text-[12px]">{ACCOUNT_CHOICES.find(([value]) => value === p.deposit_account)?.[1] || "Account to confirm"}</td>
                         <td className="px-3 py-2 font-body text-[13px]" style={{ color: "rgba(26,19,17,0.6)" }}>{p.payment_method}</td>
-                        <td className="px-3 py-2 font-body text-[13px]" style={{ color: "rgba(26,19,17,0.6)" }}>{p.payment_type}</td>
+                        <td className="px-3 py-2 font-body text-[13px]" style={{ color: "rgba(26,19,17,0.6)" }}>{p.payment_type}{p.status !== "completed" ? ` · ${p.status}` : ""}</td>
                         <td className="px-3 py-2 font-body text-[12px]" style={{ color: "rgba(26,19,17,0.4)" }}>{p.notes || "—"}</td>
                         <td className="px-3 py-2 whitespace-nowrap">
+                          {p.status === "completed" && <a href={`/api/receipts/${p.id}`} target="_blank" rel="noopener noreferrer" className="font-body text-[11px] uppercase mr-3" style={{ color: GOLD_ACCENT }}>Print receipt</a>}
+                          {p.status === "completed" && (member.email || p.donor_email) && <button type="button" disabled={emailReceiptId === p.id} onClick={() => handleEmailReceipt(p.id)} className="font-body text-[11px] uppercase bg-transparent border-none cursor-pointer mr-3" style={{ color: GOLD_ACCENT }}>{emailReceiptId === p.id ? "Sending…" : "Email receipt"}</button>}
+                          {p.status === "completed" && p.source === "admin" && <>
                           <button
                             onClick={() => startEditPayment(p)}
                             className="font-body text-[11px] uppercase font-semibold bg-transparent border-none cursor-pointer mr-3"
@@ -704,8 +778,9 @@ export default function AdminMemberDetailSection({ memberId }) {
                             className="font-body text-[11px] uppercase font-semibold bg-transparent border-none cursor-pointer"
                             style={{ letterSpacing: "0.05em", color: DEEP_RED }}
                           >
-                            Delete
+                            Void
                           </button>
+                          </>}
                         </td>
                       </tr>
                     )

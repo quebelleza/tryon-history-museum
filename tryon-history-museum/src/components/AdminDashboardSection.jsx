@@ -225,6 +225,18 @@ export default function AdminDashboardSection({ children }) {
               </div>
             </div>
           </div>
+          <div className="grid gap-4 sm:grid-cols-2 px-6 pb-5 font-body text-[13px]">
+            <div><strong className="block mb-2" style={{ color: DEEP_RED }}>Donations by fund</strong>
+              {Object.entries(finance.funds || {}).sort(([a], [b]) => a.localeCompare(b)).map(([name, amount]) =>
+                <div key={name} className="flex justify-between gap-3"><span>{name}</span><span className="tabular-nums">{money(amount)}</span></div>)}
+              {!Object.keys(finance.funds || {}).length && <span>No donations this period.</span>}
+            </div>
+            <div><strong className="block mb-2" style={{ color: DEEP_RED }}>Recorded receiving accounts</strong>
+              {Object.entries(finance.accounts || {}).sort(([a], [b]) => a.localeCompare(b)).map(([name, amount]) =>
+                <div key={name} className="flex justify-between gap-3"><span>{name}</span><span className="tabular-nums">{money(amount)}</span></div>)}
+              {!Object.keys(finance.accounts || {}).length && <span>No receipts this period.</span>}
+            </div>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 pb-5">
             <div className="font-body text-[13px]" style={{ color: "rgba(26,19,17,0.5)" }}>
               {finance.unallocated > 0 && <span>{money(finance.unallocated)} of the total could not be split between dues and donations. </span>}

@@ -77,5 +77,41 @@ test('finance migration applies and backfills a valid allocation', async () => {
   assert.equal(new Date(after.rows[0].renewal_due_date).toISOString().slice(0, 10), '2028-02-01');
   assert.equal(Number(after.rows[0].membership_fee), 0);
   assert.equal(Number(after.rows[0].additional_donation), 25);
+
+  await db.exec(await fs.readFile('supabase/migrations/20261230180817_fund_account_receipts.sql', 'utf8'));
+  const fund = await db.query("select id from public.giving_designations where name = 'Capital Campaign'");
+  const memberId = (await db.query('select id from public.members limit 1')).rows[0].id;
+  const donation = await db.query(`select public.record_admin_payment(
+    $1::uuid, null, null, '2026-04-01'::date, 1000, 'check', 'donation',
+    $2::uuid, 'capital_campaign', 'check 123', 'Board gift') as id`, [memberId, fund.rows[0].id]);
+  const paymentId = donation.rows[0].id;
+  const recorded = await db.query(`select p.amount, p.membership_fee, p.additional_donation,
+    p.deposit_account, p.reference_number, a.amount as allocated, d.name as fund
+    from public.membership_payments p join public.payment_allocations a on a.payment_id = p.id
+    join public.giving_designations d on d.id = a.designation_id where p.id = $1`, [paymentId]);
+  assert.equal(recorded.rows.length, 1);
+  assert.deepEqual([Number(recorded.rows[0].amount), Number(recorded.rows[0].membership_fee),
+    Number(recorded.rows[0].additional_donation), Number(recorded.rows[0].allocated),
+    recorded.rows[0].deposit_account, recorded.rows[0].fund],
+  [1000, 0, 1000, 1000, 'capital_campaign', 'Capital Campaign']);
+
+  await assert.rejects(db.query(`select public.record_admin_payment(
+    null, 'Other Donor', null, '2026-04-01'::date, 1000, 'check', 'donation',
+    null, 'capital_campaign', null, null)`), /Choose a fund/i);
+  const count = await db.query("select count(*)::integer as n from public.membership_payments where donor_name = 'Other Donor'");
+  assert.equal(count.rows[0].n, 0, 'failed transaction does not leave an unallocated gift');
+
+  await db.query(`select public.correct_admin_payment($1::uuid, '2026-04-01'::date,
+    900, 'check', 'donation', $2::uuid, 'capital_campaign', 'check 123', 'Corrected')`, [paymentId, fund.rows[0].id]);
+  const correctedGift = await db.query(`select p.amount, a.amount as allocated
+    from public.membership_payments p join public.payment_allocations a on a.payment_id = p.id
+    where p.id = $1`, [paymentId]);
+  assert.equal(Number(correctedGift.rows[0].amount), 900);
+  assert.equal(Number(correctedGift.rows[0].allocated), 900);
+  await db.exec(await fs.readFile('supabase/migrations/20261230183000_void_admin_payment.sql', 'utf8'));
+  await db.query('select public.void_admin_payment($1::uuid)', [paymentId]);
+  const voided = await db.query('select status from public.membership_payments where id = $1', [paymentId]);
+  assert.equal(voided.rows[0].status, 'voided');
+  await assert.rejects(db.query('select public.void_admin_payment($1::uuid)', [paymentId]), /completed staff-entered/i);
   await db.close();
 });

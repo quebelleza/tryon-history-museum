@@ -5,8 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function PATCH(request) {
-  const { isAdmin } = await verifyAdmin();
-  if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  const { canFinance } = await verifyAdmin();
+  if (!canFinance) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
 
   const body = await request.json();
   if (!UUID.test(body.payment_id || "") || !Array.isArray(body.allocations) || body.allocations.length > 50) {

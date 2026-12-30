@@ -74,7 +74,7 @@ export function renewalConfirmationEmail({ firstName, tier, expirationDate, amou
                       <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#1A1311;text-align:right;padding:3px 0;">${expirationDate}</td>
                     </tr>
                   </table>
-                  <p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:rgba(26,19,17,0.5);line-height:1.6;margin:16px 0 0;">The Tryon History Museum is a 501(c)(3) nonprofit organization, EIN 47-1736984. Membership benefits accompany this payment. This confirms the amount received; please contact the Museum for a tax acknowledgment.</p>
+                  <p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:rgba(26,19,17,0.5);line-height:1.6;margin:16px 0 0;">The Tryon History Museum is a 501(c)(3) nonprofit organization, EIN 47-1736984. ${complimentary ? "Member benefits are treated as insubstantial under the Museum's policy." : "This payment is recorded as membership dues."} Sign in to your member dashboard to print the payment receipt or donation acknowledgment from your payment history.</p>
                 </td>
               </tr>
             </table>

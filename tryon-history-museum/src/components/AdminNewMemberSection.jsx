@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { computeMembership, DONOR_LEVEL_LABELS } from "@/lib/membershipPricing";
@@ -66,9 +66,18 @@ export default function AdminNewMemberSection({live}) {
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split("T")[0]);
   const [paymentMethod, setPaymentMethod] = useState("check");
+  const [designationId, setDesignationId] = useState("");
+  const [depositAccount, setDepositAccount] = useState("unconfirmed");
+  const [referenceNumber, setReferenceNumber] = useState("");
+  const [designations, setDesignations] = useState([]);
   const [sendWelcomeEmail, setSendWelcomeEmail] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    fetch("/api/admin/designations").then((response) => response.ok ? response.json() : null)
+      .then((result) => setDesignations(result?.designations || [])).catch(() => {});
+  }, []);
 
   const computed = useMemo(() => {
     const amt = parseFloat(paymentAmount) || 0;
@@ -96,6 +105,9 @@ export default function AdminNewMemberSection({live}) {
       payment_date: amt > 0 ? paymentDate : undefined,
       payment_method: amt > 0 ? paymentMethod : undefined,
       payment_type: amt > 0 ? paymentType : undefined,
+      designation_id: amt > 0 && amt !== 50 ? designationId : null,
+      deposit_account: amt > 0 ? depositAccount : undefined,
+      reference_number: amt > 0 ? referenceNumber : undefined,
       send_welcome_email: canSendWelcome && sendWelcomeEmail,
     };
 
@@ -333,11 +345,26 @@ export default function AdminNewMemberSection({live}) {
               >
                 <option value="cash">Cash</option>
                 <option value="check">Check</option>
-                <option value="stripe">Credit Card</option>
                 <option value="other">Other</option>
               </select>
             </div>
           </div>
+
+          {computed?.additionalDonation > 0 && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+            <div><label className={labelCls} style={labelStyle}>Donation fund *</label>
+              <select required value={designationId} onChange={(e) => setDesignationId(e.target.value)} className="w-full font-body text-sm px-3 py-2" style={fieldStyle}>
+                <option value="">Choose a fund</option>
+                {designations.filter((d) => d.active).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select></div>
+          </div>}
+          {hasPayment && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+            <div><label className={labelCls} style={labelStyle}>Receiving account</label>
+              <select value={depositAccount} onChange={(e) => setDepositAccount(e.target.value)} className="w-full font-body text-sm px-3 py-2" style={fieldStyle}>
+                <option value="unconfirmed">Account to confirm</option><option value="general_exhibits">General / Exhibits account</option><option value="capital_campaign">Capital Campaign account</option>
+              </select></div>
+            <div><label className={labelCls} style={labelStyle}>Check / deposit reference</label>
+              <input value={referenceNumber} onChange={(e) => setReferenceNumber(e.target.value)} className="w-full font-body text-sm px-3 py-2" style={fieldStyle} placeholder="Optional reference" /></div>
+          </div>}
 
           {/* Live Calculation Summary */}
           {computed && (

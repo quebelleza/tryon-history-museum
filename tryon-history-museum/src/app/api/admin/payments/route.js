@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { computePayment } from "@/lib/membershipPricing";
 
-const PAYMENT_METHODS = new Set(["stripe", "check", "cash", "other"]);
+const PAYMENT_METHODS = new Set(["check", "cash", "other"]);
 const PAYMENT_TYPES = new Set(["new_member", "renewal", "donation", "upgrade"]);
+const ACCOUNTS = new Set(["general_exhibits", "capital_campaign", "unconfirmed"]);
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function POST(request) {
   const { isAdmin } = await verifyAdmin();
@@ -21,51 +22,33 @@ export async function POST(request) {
     ? "new_member"
     : body.payment_type;
 
-  if (!body.member_id || !body.payment_date || !Number.isFinite(amount) || amount <= 0 ||
-      !PAYMENT_METHODS.has(body.payment_method) || !PAYMENT_TYPES.has(paymentType)) {
-    return NextResponse.json({ error: "Please provide a valid member, date, amount, method, and payment type." }, { status: 400 });
+  if (!body.member_id || !DATE.test(body.payment_date || "") || !Number.isFinite(amount) || amount <= 0 ||
+      Math.abs(Math.round(amount * 100) - amount * 100) > 1e-6 || !PAYMENT_METHODS.has(body.payment_method) ||
+      !PAYMENT_TYPES.has(paymentType) || !ACCOUNTS.has(body.deposit_account)) {
+    return NextResponse.json({ error: "Please provide a valid member, date, amount, method, type and receiving account." }, { status: 400 });
   }
 
   const supabase = createAdminClient();
-  const { data: member, error: memberError } = await supabase
-    .from("members")
-    .select("id, first_name, last_name, email, renewal_due_date, expiration_date")
-    .eq("id", body.member_id)
-    .single();
-
-  if (memberError || !member) return NextResponse.json({ error: "Member not found." }, { status: 404 });
-
-  const computed = computePayment(amount, body.payment_date, paymentType, {
-    existing: true,
-    renewalDueDate: member.renewal_due_date || member.expiration_date,
+  const { data: paymentId, error } = await supabase.rpc("record_admin_payment", {
+    p_member_id: body.member_id,
+    p_donor_name: null,
+    p_donor_email: null,
+    p_payment_date: body.payment_date,
+    p_amount: amount,
+    p_payment_method: body.payment_method,
+    p_payment_type: paymentType,
+    p_designation_id: body.designation_id || null,
+    p_deposit_account: body.deposit_account,
+    p_reference_number: body.reference_number || null,
+    p_notes: body.notes || null,
   });
-  const { data, error } = await supabase
-    .from("membership_payments")
-    .insert({
-      member_id: member.id,
-      payment_date: body.payment_date,
-      amount,
-      payment_method: body.payment_method,
-      payment_type: paymentType,
-      membership_fee: computed.membershipFee,
-      additional_donation: computed.additionalDonation,
-      donor_name: `${member.first_name} ${member.last_name}`.trim(),
-      donor_email: member.email,
-      source: "admin",
-      status: "completed",
-      notes: body.notes?.trim() || null,
-    })
-    .select()
-    .single();
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  const { error: replayError } = await supabase.rpc("replay_member_payment_history", { p_member_id: member.id });
-  if (replayError) return NextResponse.json({ error: replayError.message }, { status: 500 });
-  const [{ data: replayedPayment }, { data: updatedMember }] = await Promise.all([
-    supabase.from("membership_payments").select("*").eq("id", data.id).single(),
-    supabase.from("members").select("*").eq("id", member.id).single(),
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  const [{ data: payment, error: fetchError }, { data: updatedMember }] = await Promise.all([
+    supabase.from("membership_payments")
+      .select("*, payment_allocations(id, designation_id, amount, giving_designations(name, kind))")
+      .eq("id", paymentId).single(),
+    supabase.from("members").select("*").eq("id", body.member_id).single(),
   ]);
-
-  return NextResponse.json({ payment: replayedPayment || data, member: updatedMember });
+  if (fetchError) return NextResponse.json({ error: "Payment saved; refresh the page to see it." }, { status: 500 });
+  return NextResponse.json({ payment, member: updatedMember });
 }

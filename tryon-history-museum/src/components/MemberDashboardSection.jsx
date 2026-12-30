@@ -160,6 +160,7 @@ export default function MemberDashboardSection({service,viewerId}) {
       .from("membership_payments")
       .select("*")
       .eq("member_id", member.id)
+      .eq("status", "completed")
       .order("payment_date", { ascending: false });
     setTransactions(data || []);
     setTxLoading(false);
@@ -1182,7 +1183,7 @@ export default function MemberDashboardSection({service,viewerId}) {
                 </p>
               ) : transactions.length === 0 ? (
                 <p className="font-body text-[14px] leading-[1.7]" style={{ color: "rgba(26,19,17,0.5)" }}>
-                  No online transactions are on file for this account. If you joined before July 2026, your membership is active — payment records weren’t collected digitally at that time.{" "}
+                  No payment records are on file for this account. Older gifts may not have been entered yet.{" "}
                   <a href="mailto:info@tryonhistorymuseum.org" className="no-underline hover:underline" style={{ color: MUTED_RED }}>Contact us</a> with any questions.
                 </p>
               ) : (
@@ -1215,7 +1216,7 @@ export default function MemberDashboardSection({service,viewerId}) {
                         <div className="font-display text-lg font-semibold" style={{ color: WARM_BLACK }}>
                           ${parseFloat(tx.amount).toFixed(2)}
                         </div>
-                        {tx.payment_date && tx.payment_date >= "2026-07-01" && (
+                        {tx.payment_date && (
                           <a
                             href={`/api/receipts/${tx.id}`}
                             target="_blank"
@@ -1223,7 +1224,7 @@ export default function MemberDashboardSection({service,viewerId}) {
                             className="font-body text-[11px] font-semibold uppercase no-underline hover:underline"
                             style={{ letterSpacing: "0.1em", color: MUTED_RED }}
                           >
-                            Receipt
+                            Print receipt
                           </a>
                         )}
                       </div>
