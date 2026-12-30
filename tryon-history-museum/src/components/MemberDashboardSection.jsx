@@ -43,6 +43,20 @@ function formatDate(dateStr) {
   });
 }
 
+function paymentProblemLink(member, payment) {
+  const subject = payment ? "Question about a Museum payment" : "Missing payment in my Museum account";
+  const details = [
+    "Hello Museum team,",
+    "",
+    `Member ID: ${member?.member_id || "Not shown"}`,
+    ...(payment ? [`Payment date: ${formatDate(payment.payment_date)}`, `Receipt ID: ${payment.id}`] : []),
+    "",
+    "Here is what looks wrong:",
+    "",
+  ];
+  return `mailto:info@tryonhistorymuseum.org?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(details.join("\n"))}`;
+}
+
 function statusLabel(member) {
   const status = member?.status;
   if (status === "pending") return { text: "Pending", color: "#1B2A4A" };
@@ -82,6 +96,7 @@ export default function MemberDashboardSection({service,viewerId}) {
   const [pwError, setPwError] = useState("");
   const [transactions, setTransactions] = useState([]);
   const [txLoading, setTxLoading] = useState(false);
+  const [txError, setTxError] = useState("");
   const [submittingCheckout, setSubmittingCheckout] = useState(false);
   const [dismissedNudge, setDismissedNudge] = useState(false);
   const [donateAmount, setDonateAmount] = useState("");
@@ -153,17 +168,23 @@ export default function MemberDashboardSection({service,viewerId}) {
   }, [member?.id]);
 
   async function loadTransactions() {
-    if (transactions.length > 0) return;
     setTxLoading(true);
-    const supabase = createClient();
-    const { data } = await supabase
-      .from("membership_payments")
-      .select("*")
-      .eq("member_id", member.id)
-      .eq("status", "completed")
-      .order("payment_date", { ascending: false });
-    setTransactions(data || []);
-    setTxLoading(false);
+    setTxError("");
+    try {
+      const { data, error: paymentError } = await createClient()
+        .from("membership_payments")
+        .select("id, created_at, payment_date, amount, payment_method, payment_type, membership_fee, additional_donation")
+        .eq("member_id", member.id)
+        .eq("status", "completed")
+        .order("payment_date", { ascending: false });
+      if (paymentError) throw paymentError;
+      setTransactions(data || []);
+    } catch {
+      setTransactions([]);
+      setTxError("We couldn't load your payment history. Please try again.");
+    } finally {
+      setTxLoading(false);
+    }
   }
 
   async function handleRenew() {
@@ -1171,20 +1192,29 @@ export default function MemberDashboardSection({service,viewerId}) {
           {/* TRANSACTIONS TAB */}
           {activeTab === "transactions" && (
             <div>
-              <div
-                className="font-body text-[11px] uppercase mb-6"
-                style={{ letterSpacing: "0.2em", color: GOLD_ACCENT }}
-              >
-                Payment History
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+                <div className="font-body text-[11px] uppercase" style={{ letterSpacing: "0.2em", color: GOLD_ACCENT }}>
+                  Payment History
+                </div>
+                <button type="button" onClick={loadTransactions} disabled={txLoading}
+                  className="font-body text-[11px] uppercase cursor-pointer disabled:opacity-50"
+                  style={{ color: MUTED_RED, background: "transparent", border: "none" }}>
+                  Refresh payments
+                </button>
               </div>
+              <p className="font-body text-[13px] leading-[1.6] mb-5" style={{ color: "rgba(26,19,17,0.55)" }}>
+                Payments made online or recorded by the Museum appear here. You can view or print a receipt for each completed payment.
+              </p>
               {txLoading ? (
                 <p className="font-body text-[14px]" style={{ color: "rgba(26,19,17,0.5)" }}>
                   Loading transactions…
                 </p>
+              ) : txError ? (
+                <p role="alert" className="font-body text-[14px]" style={{ color: DEEP_RED }}>{txError}</p>
               ) : transactions.length === 0 ? (
                 <p className="font-body text-[14px] leading-[1.7]" style={{ color: "rgba(26,19,17,0.5)" }}>
                   No payment records are on file for this account. Older gifts may not have been entered yet.{" "}
-                  <a href="mailto:info@tryonhistorymuseum.org" className="no-underline hover:underline" style={{ color: MUTED_RED }}>Contact us</a> with any questions.
+                  <a href={paymentProblemLink(member)} className="no-underline hover:underline" style={{ color: MUTED_RED }}>Report a missing payment</a>.
                 </p>
               ) : (
                 <div className="space-y-3">
@@ -1212,7 +1242,7 @@ export default function MemberDashboardSection({service,viewerId}) {
                           {formatDate(tx.payment_date)}
                         </div>
                       </div>
-                      <div className="flex items-center gap-4">
+                      <div className="flex flex-wrap items-center justify-end gap-4">
                         <div className="font-display text-lg font-semibold" style={{ color: WARM_BLACK }}>
                           ${parseFloat(tx.amount).toFixed(2)}
                         </div>
@@ -1227,6 +1257,11 @@ export default function MemberDashboardSection({service,viewerId}) {
                             Print receipt
                           </a>
                         )}
+                        <a href={paymentProblemLink(member, tx)}
+                          className="font-body text-[11px] uppercase no-underline hover:underline"
+                          style={{ letterSpacing: "0.08em", color: MUTED_RED }}>
+                          Report a problem
+                        </a>
                       </div>
                     </div>
                   ))}
