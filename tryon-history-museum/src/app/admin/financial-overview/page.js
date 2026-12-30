@@ -8,6 +8,8 @@ import {expenseGroups} from "@/lib/boardReport.mjs";
 import {change,grouped,history,money,monthName} from "@/lib/financeView.mjs";
 import Print from "./Print";
 import Trend from "./Trend";
+import {createAdminClient} from "@/lib/supabase/admin";
+import {transactionSnapshot} from "@/lib/financeSnapshot";
 
 function Breakdown({title,items,total,color,details}){
   return <section className="p-6 bg-[#FFFDF9]">
@@ -54,6 +56,11 @@ export default async function Page({searchParams}){
   const sum=key=>selected.reduce((s,m)=>s+m[key],0);
   const net=sum("income")-sum("expenses");
   const period=(ytd&&index?"January – ":"")+monthName(index)+" "+year;
+  const receiptPeriod={
+    from:`${year}-${String(ytd?1:index+1).padStart(2,"0")}-01`,
+    to:`${year}-${String(index+1).padStart(2,"0")}-${String(new Date(year,index+1,0).getDate()).padStart(2,"0")}`,
+  };
+  const recordedGiving=canFinance?await transactionSnapshot(createAdminClient(),receiptPeriod):null;
   const revenue=[["Donations and annual fund",sum("giving")],["Membership dues",sum("dues")],["PCCF grants",sum("grants")],["Town of Tryon",sum("town")],["Gift shop including tax",sum("shop")],["Sales tax refund",sum("refund")]].sort((a,b)=>b[1]-a[1]);
   const costs=selected.every(m=>m.spending)?expenseGroups.map(k=>[k,selected.reduce((s,m)=>s+m.spending[k],0)]).sort((a,b)=>b[1]-a[1]):[];
   const series=history(report,prior,index);
@@ -82,6 +89,14 @@ export default async function Page({searchParams}){
       <p className="border-t px-6 py-3">{net===0?"Income matched expenses.":(net>0?"Income exceeded expenses by ":"Expenses exceeded income by ")+money(Math.abs(net))+"."} {sum("income")>0&&revenue[0][1]<=sum("income")&&revenue[0][0]+" accounted for "+Math.round(revenue[0][1]/sum("income")*100)+"% of income."} {costs[0]?.[1]>0&&"The largest expense category was "+costs[0][0].toLowerCase()+" ("+money(costs[0][1])+")."}</p>
     </section>
     <Trend key={key} rows={series}/>
+    {recordedGiving && <section className="p-6 bg-[#FFFDF9]">
+      <div className="flex flex-wrap justify-between gap-3"><h2 className="font-display text-2xl">Recorded donations by fund</h2><Link href={`/admin/finances?from=${receiptPeriod.from}&to=${receiptPeriod.to}`} className="underline text-[#73342B]">View transactions →</Link></div>
+      <p className="text-sm text-stone-600">Donation ledger entries for {period}; these figures are shown for reconciliation and are not added to the CPA income above.</p>
+      <dl className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">{Object.entries(recordedGiving.funds||{}).sort(([a],[b])=>a.localeCompare(b)).map(([name,amount])=>
+        <div key={name} className="bg-[#F5F0EB] p-4"><dt className="text-sm">{name}</dt><dd className="text-xl font-semibold">{money(Math.round(amount*100))}</dd></div>)}
+      </dl>
+      {!Object.keys(recordedGiving.funds||{}).length&&<p className="text-sm">No recorded donations for this period.</p>}
+    </section>}
     <div className="grid xl:grid-cols-2 gap-5" key={key}>
       <Breakdown title="Where income came from" items={revenue} total={sum("income")} color="#256455"/>
       {costs.length>0&&<Breakdown title="Where expenses went" items={costs} total={sum("expenses")} color="#A14834" details={details?.slice(ytd?0:index,index+1).flat()}/>}

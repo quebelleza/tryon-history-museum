@@ -5,7 +5,7 @@ import { buildFinanceReport } from "@/lib/finance";
 export async function transactionSnapshot(supabase, period) {
   const { data: payments, error } = await supabase
     .from("membership_payments")
-    .select("id, member_id, payment_type, membership_fee, additional_donation, amount, payment_date")
+    .select("id, member_id, payment_type, membership_fee, additional_donation, amount, payment_date, status, deposit_account, payment_allocations(id, designation_id, amount, giving_designations(name, kind))")
     .eq("status", "completed")
     .gte("payment_date", period.from)
     .lte("payment_date", period.to)
@@ -20,11 +20,13 @@ export async function transactionSnapshot(supabase, period) {
     .order("payment_date", { ascending: true })
     .limit(1);
 
-  const { summary } = buildFinanceReport(payments || []);
+  const { summary, breakdowns } = buildFinanceReport(payments || []);
   const round = (value) => Math.round(value * 100) / 100;
   return {
     dues: summary.membership,
     donations: summary.donations,
+    funds: breakdowns.designation,
+    accounts: breakdowns.account,
     total: summary.total,
     unallocated: round(summary.total - summary.membership - summary.donations),
     transactionCount: summary.transactionCount,

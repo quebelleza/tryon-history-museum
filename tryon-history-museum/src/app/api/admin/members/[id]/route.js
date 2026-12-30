@@ -29,7 +29,7 @@ export async function GET(request, { params }) {
   if (isAdmin) {
     const { data } = await supabase
       .from("membership_payments")
-      .select("*")
+      .select("*, payment_allocations(id, designation_id, amount, giving_designations(name, kind))")
       .eq("member_id", id)
       .order("payment_date", { ascending: false });
     payments = data || [];

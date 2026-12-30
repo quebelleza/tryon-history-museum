@@ -5,8 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const KINDS = new Set(["fund", "campaign"]);
 
 async function requireAdmin() {
-  const { isAdmin } = await verifyAdmin();
-  return isAdmin;
+  const { canFinance } = await verifyAdmin();
+  return canFinance;
 }
 
 function values(body) {

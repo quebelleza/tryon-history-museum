@@ -28,8 +28,7 @@ function ledger(rows) {
         },
         limit(count) { filtered = filtered.slice(0, count); return this; },
         then(resolve) {
-          const columns = selected.split(",").map((column) => column.trim());
-          return Promise.resolve(resolve({ data: filtered.map((row) => Object.fromEntries(columns.map((column) => [column, row[column]]))), error: null }));
+          return Promise.resolve(resolve({ data: filtered, error: null }));
         },
       };
     },
@@ -39,7 +38,7 @@ function ledger(rows) {
 test("dashboard counts a sample staff-entered payment once alongside website payments", async () => {
   const period = { from: "2026-12-01", to: "2026-12-26" };
   const rows = [
-    { id: "staff-1", member_id: "member-1", payment_date: "2026-12-26", amount: 5000, membership_fee: 50, additional_donation: 4950, payment_type: "renewal", source: "admin", status: "completed" },
+    { id: "staff-1", member_id: "member-1", payment_date: "2026-12-26", amount: 5000, membership_fee: 50, additional_donation: 4950, payment_type: "renewal", source: "admin", status: "completed", deposit_account: "capital_campaign", payment_allocations: [{ id: "a", designation_id: "capital", amount: 4950, giving_designations: { name: "Capital Campaign", kind: "campaign" } }] },
     { id: "online", member_id: "member-other", payment_date: "2026-12-23", amount: 75, membership_fee: 50, additional_donation: 25, payment_type: "new_member", source: "website", status: "completed" },
     { id: "refund", member_id: "member-third", payment_date: "2026-12-20", amount: 200, membership_fee: 50, additional_donation: 150, source: "website", status: "refunded" },
     { id: "old", member_id: "member-fourth", payment_date: "2025-11-01", amount: 20, membership_fee: 0, additional_donation: 20, source: "admin", status: "completed" },
@@ -52,4 +51,6 @@ test("dashboard counts a sample staff-entered payment once alongside website pay
   assert.equal(summary.transactionCount, 2);
   assert.equal(summary.unallocated, 0);
   assert.equal(summary.coverageFrom, "2025-11-01");
+  assert.equal(summary.funds["Capital Campaign"], 4950);
+  assert.equal(summary.accounts["Capital Campaign account"], 5000);
 });

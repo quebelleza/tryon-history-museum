@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { buildFinanceReport, financeDetailCsv, financeSummaryCsv } from "@/lib/finance";
+import { buildFinanceReport, filterFinancePayments, financeDetailCsv, financeSummaryCsv } from "@/lib/finance";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -25,7 +25,7 @@ export async function GET(request) {
     .select(`
       id, created_at, member_id, payment_date, amount, payment_method, payment_type,
       membership_fee, additional_donation, donor_name, donor_email, source, status,
-      stripe_session_id, stripe_payment_intent_id, notes,
+      stripe_session_id, stripe_payment_intent_id, notes, deposit_account, reference_number,
       members!membership_payments_member_id_fkey(id, first_name, last_name, email),
       payment_allocations(id, designation_id, amount, giving_designations(id, name, kind))
     `)
@@ -37,28 +37,18 @@ export async function GET(request) {
   const type = searchParams.get("type");
   const method = searchParams.get("method");
   const source = searchParams.get("source");
+  const account = searchParams.get("account");
   const status = searchParams.get("status") || "completed";
   if (type) query = query.eq("payment_type", type);
   if (method) query = query.eq("payment_method", method);
   if (source) query = query.eq("source", source);
+  if (account) query = query.eq("deposit_account", account);
   if (status !== "all") query = query.eq("status", status);
 
   const { data, error } = await query;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  let payments = data || [];
-  const designation = searchParams.get("designation");
-  if (designation) {
-    payments = payments.filter((payment) => {
-      const allocations = payment.payment_allocations || [];
-      if (designation === "unrestricted") {
-        return Number(payment.additional_donation || 0) > 0 &&
-          (allocations.length === 0 || allocations.some((allocation) => !allocation.designation_id));
-      }
-      return allocations.some((allocation) => allocation.designation_id === designation);
-    });
-  }
-  const report = buildFinanceReport(payments);
+  const report = buildFinanceReport(filterFinancePayments(data || [], searchParams.get("designation")));
 
   const exportType = searchParams.get("export");
   if (exportType === "detail" || exportType === "summary") {

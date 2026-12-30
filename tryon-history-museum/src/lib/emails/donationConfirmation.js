@@ -72,7 +72,7 @@ export function donationConfirmationEmail({ firstName, amount, paymentDate }) {
                       <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:bold;color:#1A1311;text-align:right;padding:3px 0;">${amountFormatted}</td>
                     </tr>
                   </table>
-                  <p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:rgba(26,19,17,0.5);line-height:1.6;margin:16px 0 0;">The Tryon History Museum is a 501(c)(3) nonprofit organization, EIN 47-1736984. No goods or services were provided in exchange for this contribution.</p>
+                  <p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:rgba(26,19,17,0.5);line-height:1.6;margin:16px 0 0;">The Tryon History Museum is a 501(c)(3) nonprofit organization, EIN 47-1736984. No goods or services of substantial value were provided in exchange for this contribution; any member benefits are treated as insubstantial under the Museum's policy.</p>
                 </td>
               </tr>
             </table>

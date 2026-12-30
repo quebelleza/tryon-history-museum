@@ -87,6 +87,9 @@ export async function POST(request) {
     payment_date,
     payment_method,
     payment_type,
+    designation_id,
+    deposit_account,
+    reference_number,
     membership_fee: _mf,
     additional_donation: _ad,
     pricing_year: _py,
@@ -100,6 +103,12 @@ export async function POST(request) {
   const amt = parseFloat(payment_amount) || 0;
   const pDate = payment_date || new Date().toISOString().split("T")[0];
   const pType = payment_type || "new_member";
+  if (amt > 0 && (!/^\d{4}-\d{2}-\d{2}$/.test(pDate) || pDate > new Date().toISOString().split("T")[0] ||
+    !["check", "cash", "other"].includes(payment_method) ||
+    !["general_exhibits", "capital_campaign", "unconfirmed"].includes(deposit_account) ||
+    (amt !== 50 && !designation_id))) {
+    return NextResponse.json({ error: "Choose a donation fund and receiving account, and enter a valid payment date and method." }, { status: 400 });
+  }
 
   if (send_welcome_email === true) {
     if(process.env.VERCEL_ENV!=="production")return NextResponse.json({error:"Welcome emails are available only on the live site."},{status:403});
@@ -159,24 +168,26 @@ export async function POST(request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   if (amt > 0) {
-    const { computePayment } = await import("@/lib/membershipPricing");
-    const computed = computePayment(amt, pDate, pType);
-
-    await supabase.from("membership_payments").insert({
-      member_id: data.id,
-      payment_date: pDate,
-      amount: amt,
-      payment_method: payment_method || "check",
-      payment_type: pType,
-      membership_fee: computed.membershipFee,
-      additional_donation: computed.additionalDonation,
-      donor_name: `${data.first_name} ${data.last_name}`.trim(),
-      donor_email: data.email,
-      source: "admin",
-      status: "completed",
-      notes: computed.belowMinimum ? computed.note : null,
+    const { error: paymentError } = await supabase.rpc("record_admin_payment", {
+      p_member_id: data.id,
+      p_donor_name: null,
+      p_donor_email: null,
+      p_payment_date: pDate,
+      p_amount: amt,
+      p_payment_method: payment_method,
+      p_payment_type: pType,
+      p_designation_id: designation_id || null,
+      p_deposit_account: deposit_account,
+      p_reference_number: reference_number || null,
+      p_notes: null,
     });
-    await supabase.rpc("replay_member_payment_history", { p_member_id: data.id });
+    if (paymentError) {
+      // Payment creation is atomic inside the database; remove the new, unpaid record.
+      const { error: cleanupError } = await supabase.from("members").delete().eq("id", data.id);
+      return NextResponse.json({ error: cleanupError
+        ? `Payment was not recorded; member ${data.id} needs manual review.`
+        : paymentError.message }, { status: 400 });
+    }
   }
 
   let welcomeEmailSent = false;
