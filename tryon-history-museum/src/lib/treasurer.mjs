@@ -5,7 +5,8 @@ export const checklist=[
   "Reconcile bank statements and transfers",
   "Check restricted spending and grant deadlines",
   "Send the monthly documents to the CPA",
-  "Review and publish the CPA reports"
+  "Review and publish the CPA reports",
+  "Confirm Town of Tryon monthly subsidy deposit ($500 expected)"
 ];
 export function dueDate(bill,month){
   const [y,m]=month.split("-").map(Number);
