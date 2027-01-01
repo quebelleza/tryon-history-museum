@@ -5,6 +5,9 @@ import { verifyAdmin } from "@/lib/supabase/adminAuth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchCalendarEvents, shiftCoverage, isDocentEvent, getCalendarSyncedAt, calendarEnvStatus } from "@/lib/google-calendar";
 import { transactionSnapshot } from "@/lib/financeSnapshot";
+import { buildAdminChecklist } from "@/lib/adminChecklist.mjs";
+import { reportStore } from "@/lib/boardStorage";
+import { loadWorkspace } from "@/lib/loadWorkspace.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +30,6 @@ function etOffset(dateStr) {
 function periodRange(key, today) {
   const [y, m] = today.split("-").map(Number);
   if (key === "last_month") {
-    const from = `${y}-${pad(m - 1 || 12)}-01`;
     const fy = m === 1 ? y - 1 : y;
     const last = new Date(Date.UTC(fy, m === 1 ? 12 : m - 1, 0)).getUTCDate();
     return { key, from: `${fy}-${pad(m - 1 || 12)}-01`, to: `${fy}-${pad(m - 1 || 12)}-${pad(last)}`, label: "Last month" };
@@ -37,15 +39,16 @@ function periodRange(key, today) {
 }
 
 // The museum's approved public operating schedule — Friday & Saturday 1–4 PM
-// (see /visit), confirmed through the end of 2026. Update `through` (and days/
-// hours) when a new schedule is approved; this must not auto-extend.
+// (see /visit), approved for the coverage forecast through February 2027.
+// Reconfirm the end of winter hours before extending this further.
 const OPERATING_SCHEDULE = {
   days: [5, 6],
   label: "1–4 pm",
   startHour: 13,
   endHour: 16,
-  through: "2026-12-31",
+  through: "2027-02-28",
 };
+const CLOSED_DATES = new Set(["2027-01-01"]); // New Year's Day
 
 // Upcoming scheduled public openings (up to `count`), stopping at the
 // schedule's approved end date.
@@ -58,7 +61,7 @@ function nextShifts(today, count = 6) {
     const date = `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`;
     if (date > OPERATING_SCHEDULE.through) break;
     const dow = day.getUTCDay();
-    if (OPERATING_SCHEDULE.days.includes(dow)) {
+    if (OPERATING_SCHEDULE.days.includes(dow) && !CLOSED_DATES.has(date)) {
       out.push({
         date,
         weekday: dow === 5 ? "Fri" : "Sat",
@@ -78,6 +81,10 @@ export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const today = etToday();
   const period = periodRange(searchParams.get("period"), today);
+  const currentMonth = today.slice(0, 7);
+  const [year, number] = currentMonth.split("-").map(Number);
+  const nextMonth = new Date(Date.UTC(year, number, 1)).toISOString().slice(0, 7);
+  const checklistMonth = searchParams.get("checklistMonth") === nextMonth ? nextMonth : currentMonth;
 
   const [directory, entriesRes] = await Promise.all([
     people(supabase),
@@ -85,7 +92,6 @@ export async function GET(request) {
   ]);
 
   const rows=directory.filter(r=>r.member || r.service).map(r=>({status:r.status,renewal_due_date:r.member?.renewal_due_date}));
-  const nearest = status => rows.filter(m=>m.status===status).map(m=>m.renewal_due_date).filter(Boolean).sort()[0] || null;
   const byStatus = {};
   for (const r of rows) byStatus[r.status] = (byStatus[r.status] || 0) + 1;
   const membership = {
@@ -98,16 +104,6 @@ export async function GET(request) {
     pending: byStatus.pending || 0,
   };
 
-  // Actionable queues ordered by nearest deadline (renewal_due_date is
-  // authoritative). pending has no deadline so it sorts last.
-  const needsAttention = [
-    { key: "expired", label: "expired memberships", count: membership.expired, due: nearest("expired"), href: "/admin/members?status=expired", link: "View list" },
-    { key: "expiring_soon", label: "memberships expiring soon", count: membership.expiring_soon, due: nearest("expiring_soon"), href: "/admin/members?status=expiring_soon", link: "Review renewals" },
-    { key: "pending", label: "memberships pending", count: membership.pending, due: null, href: "/admin/members?status=pending", link: "View list" },
-  ]
-    .filter((i) => i.count > 0)
-    .sort((a, b) => (a.due || "9999") < (b.due || "9999") ? -1 : 1);
-
   const entries = Object.fromEntries((entriesRes.data || []).map((e) => [e.kind, e]));
 
   // Google Calendar (service account). Null when not configured or on failure —
@@ -116,9 +112,12 @@ export async function GET(request) {
   let calError = null;
   try {
     const far = new Date(Date.UTC(...today.split("-").map(Number).map((v, i) => (i === 1 ? v - 1 : v))));
-    const timeMax = new Date(far.getTime() + 45 * 86400000).toISOString();
+    const [selectedYear, selectedNumber] = checklistMonth.split("-").map(Number);
+    const nextMonthStart = new Date(Date.UTC(selectedYear, selectedNumber, 1)).toISOString().slice(0, 10);
+    const timeMax = new Date(Math.max(far.getTime() + 45 * 86400000, Date.parse(`${nextMonthStart}T00:00:00${etOffset(nextMonthStart)}`))).toISOString();
+    const monthStart = `${today.slice(0, 7)}-01`;
     calEvents = await fetchCalendarEvents(
-      `${today}T00:00:00${etOffset(today)}`,
+      `${monthStart}T00:00:00${etOffset(monthStart)}`,
       timeMax,
       request.headers.get("x-vercel-oidc-token"),
       Boolean(searchParams.get("refresh"))
@@ -143,6 +142,7 @@ export async function GET(request) {
       : { status: "unavailable", names: [], fraction: 0 },
   }));
   const coveredCount = openings.filter((o) => o.coverage.status === "covered").length;
+  const activeCount = openings.filter((o) => o.coverage.status !== "closed").length;
 
   // Up next: the museum calendar is authoritative — next three non-docent
   // events. Docent rota entries have their own card. When the calendar can't
@@ -165,32 +165,19 @@ export async function GET(request) {
           })),
       };
 
-  // Docent coverage alerts: uncovered/partial shifts within the next 7 days.
-  const weekOut = new Date(Date.UTC(...today.split("-").map(Number).map((v, i) => (i === 1 ? v - 1 : v))) + 7 * 86400000)
-    .toISOString().slice(0, 10);
-  const uncoveredSoon = calEvents
-    ? openings.filter((o) => o.date <= weekOut && o.coverage.status === "uncovered")
-    : [];
-  const partialSoon = calEvents
-    ? openings.filter((o) => o.date <= weekOut && o.coverage.status === "partial")
-    : [];
-  needsAttention.unshift(
-    ...(uncoveredSoon.length
-      ? [{ key: "docent_uncovered", label: "uncovered docent shifts in the next 7 days", count: uncoveredSoon.length, due: uncoveredSoon[0].date, href: "/admin/dashboard#docent-coverage", link: "Review shifts" }]
-      : []),
-    ...(partialSoon.length
-      ? [{ key: "docent_partial", label: "partially covered docent shifts in the next 7 days", count: partialSoon.length, due: partialSoon[0].date, href: "/admin/dashboard#docent-coverage", link: "Review shifts" }]
-      : [])
-  );
-
-  const finance = canFinance ? await transactionSnapshot(supabase, period) : null;
+  const [finance, workspace] = await Promise.all([
+    canFinance ? transactionSnapshot(supabase, period) : Promise.resolve(null),
+    reportStore().then(loadWorkspace).catch(() => null),
+  ]);
+  const adminChecklist = buildAdminChecklist({ today, month: checklistMonth, events: calEvents, openings, state: workspace, canFinance });
 
   // Recent activity: newest member records, volunteer signups, and completed
-  // payments from either channel — merged chronologically, top 5.
+  // online payments only — staff-entered ledger entries remain in financial
+  // totals and the transaction ledger, but are not news in this activity feed.
   const [recentMembers, recentPayments, recentVolunteers] = await Promise.all([
     supabase.from("members").select("first_name, last_name, created_at").order("created_at", { ascending: false }).limit(5),
     canFinance
-      ? supabase.from("membership_payments").select("donor_name, amount, payment_type, source, created_at").eq("status", "completed").order("created_at", { ascending: false }).limit(5)
+      ? supabase.from("membership_payments").select("donor_name, amount, payment_type, source, created_at").eq("status", "completed").or("source.eq.website,payment_method.eq.stripe").order("created_at", { ascending: false }).limit(5)
       : Promise.resolve({ data: [] }),
     supabase.from("volunteers").select("full_name, created_at").order("created_at", { ascending: false }).limit(5),
   ]);
@@ -202,7 +189,7 @@ export async function GET(request) {
     })),
     ...(recentPayments.data || []).map((p) => ({
       kind: "payment",
-      text: `${p.source === "website" ? "Online" : "Recorded"} ${p.payment_type === "donation" ? "donation" : "membership payment"} — $${Number(p.amount || 0).toLocaleString("en-US")}${p.donor_name ? ` from ${p.donor_name}` : ""}`,
+      text: `Online ${p.payment_type === "donation" ? "donation" : "membership payment"} — $${Number(p.amount || 0).toLocaleString("en-US")}${p.donor_name ? ` from ${p.donor_name}` : ""}`,
       at: p.created_at,
     })),
     ...(recentVolunteers.data || []).map((v) => ({
@@ -219,11 +206,11 @@ export async function GET(request) {
     {
       today,
       membership,
-      needsAttention,
+      adminChecklist,
       docent: {
         openings,
         covered: coveredCount,
-        total: openings.length,
+        total: activeCount,
         coverageKnown: Boolean(calEvents),
         scheduleThrough: OPERATING_SCHEDULE.through,
         calendarHref: "/admin/calendar",

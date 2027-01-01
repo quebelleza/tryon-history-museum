@@ -89,7 +89,7 @@ export async function fetchCalendarEvents(timeMinISO, timeMaxISO, subjectToken, 
     singleEvents: "true",
     orderBy: "startTime",
     maxResults: "200",
-    fields: "nextPageToken,items(summary,description,status,start,end,location,htmlLink)",
+    fields: "nextPageToken,items(id,summary,description,status,start,end,location,htmlLink)",
   });
   const entries=[];
   do {
@@ -108,6 +108,7 @@ export async function fetchCalendarEvents(timeMinISO, timeMaxISO, subjectToken, 
   const items = entries
     .filter((e) => e.status !== "cancelled")
     .map((e) => ({
+      id: e.id || null,
       summary: e.summary || "",
       description: e.description || "",
       date: (e.start?.date || e.start?.dateTime || "").slice(0, 10),

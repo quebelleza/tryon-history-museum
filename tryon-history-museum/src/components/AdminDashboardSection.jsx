@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import AdminChecklist from "@/components/AdminChecklist";
 import {
   Users,
   UserCheck,
@@ -101,14 +102,6 @@ function EntryEditor({ kind, entry, onSaved, onCancel }) {
   );
 }
 
-const ALERT_COLORS = {
-  docent_uncovered: DEEP_RED,
-  docent_partial: AMBER,
-  expired: DEEP_RED,
-  expiring_soon: AMBER,
-  pending: WARM_BLACK,
-};
-
 const COVERAGE_BADGE = {
   covered: { label: "Covered", bg: "rgba(45,106,79,0.11)", fg: SAGE },
   partial: { label: "Partial", bg: "rgba(184,134,11,0.13)", fg: AMBER },
@@ -138,25 +131,33 @@ function relDate(iso) {
 export default function AdminDashboardSection({ children }) {
   const [data, setData] = useState(null);
   const [period, setPeriod] = useState("month");
+  const [checklistMonth, setChecklistMonth] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [loadError, setLoadError] = useState("");
 
   const [retrying,setRetrying]=useState(false);
   const load = useCallback(async (refresh=false) => {
-    const res = await fetch(`/api/admin/overview?period=${period}${refresh===true?"&refresh=1":""}`);
-    if (res.ok) setData(await res.json());
-  }, [period]);
+    const params = new URLSearchParams({ period });
+    if (checklistMonth) params.set("checklistMonth", checklistMonth);
+    if (refresh === true) params.set("refresh", "1");
+    const res = await fetch(`/api/admin/overview?${params}`);
+    if (!res.ok) { setLoadError("Dashboard could not refresh."); throw Error("Dashboard could not refresh."); }
+    setData(await res.json());
+    setLoadError("");
+  }, [period, checklistMonth]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load().catch(() => {}); }, [load]);
 
   if (!data) {
     return (
       <div className="p-10">
-        <p className="font-body text-base" style={{ color: "rgba(26,19,17,0.5)" }}>Loading dashboard…</p>
+        <p className="font-body text-base" style={{ color: "rgba(26,19,17,0.5)" }}>{loadError || "Loading dashboard…"}</p>
+        {loadError && <button type="button" onClick={() => load().catch(() => {})} className="font-body underline">Retry</button>}
       </div>
     );
   }
 
-  const { membership, needsAttention, docent, upNext, activity, entries, finance, canFinance } = data;
+  const { membership, adminChecklist, docent, upNext, activity, entries, finance, canFinance } = data;
   const txHref = finance
     ? `/admin/finances?from=${finance.period.from}&to=${finance.period.to}`
     : "#";
@@ -186,6 +187,8 @@ export default function AdminDashboardSection({ children }) {
           )}
         </div>
       </div>
+
+      {loadError && <p role="alert" className="font-body text-sm mb-5" style={{ color: DEEP_RED }}>{loadError} <button type="button" onClick={() => load().catch(() => {})} className="underline">Retry</button></p>}
 
       {/* Put current receipts first so a new payment appears above the CPA statement. */}
       {canFinance && finance && (
@@ -255,39 +258,94 @@ export default function AdminDashboardSection({ children }) {
 
       {children}
 
-      {/* Main grid: left column (2/3) + right column (1/3) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6 items-start">
-        {/* Needs attention */}
-        <div className="lg:col-span-2 p-6" style={PANEL}>
-          <PanelTitle>Needs attention</PanelTitle>
-          {needsAttention.length === 0 ? (
+      {/* Each column stacks independently, so a tall calendar does not leave gaps between operations cards. */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-6 mb-6 items-start">
+        <div className="min-w-0 flex flex-col gap-6">
+          <AdminChecklist key={adminChecklist.month} checklist={adminChecklist} today={data.today} reload={load} onMonthChange={setChecklistMonth} />
+        {/* Docent coverage */}
+        <div className="p-6" style={PANEL} id="docent-coverage">
+          <PanelTitle
+            extra={
+              <a href={docent.calendarHref} className="font-body text-[14px] font-semibold no-underline hover:underline" style={{ color: GOLD_ACCENT }}>
+                Open docent calendar →
+              </a>
+            }
+          >
+            Docent coverage
+          </PanelTitle>
+          {docent.total > 0 && docent.coverageKnown && (
+            <>
+              <div className="font-body text-[14px] font-semibold mb-2" style={{ color: "rgba(26,19,17,0.7)" }}>
+                {docent.covered} of {docent.total} upcoming shifts covered
+              </div>
+              <div className="h-[5px] rounded-full mb-4" style={{ background: "rgba(123,45,38,0.08)" }}>
+                <div
+                  className="h-full rounded-full"
+                  style={{ width: `${Math.round((docent.covered / docent.total) * 100)}%`, background: SAGE }}
+                />
+              </div>
+            </>
+          )}
+          {docent.openings.length === 0 ? (
             <p className="font-body text-[15px] m-0" style={{ color: "rgba(26,19,17,0.45)" }}>
-              All clear — nothing needs attention right now.
+              No upcoming openings on the approved schedule (Fri–Sat, 1–4 pm, through {fmtLongDate(docent.scheduleThrough)}).
             </p>
           ) : (
             <div>
-              {needsAttention.map((item) => (
-                <div key={item.key} className="flex items-center justify-between gap-4 py-3" style={{ borderBottom: "1px solid rgba(123,45,38,0.06)" }}>
-                  <div className="font-body text-[15px] flex items-baseline gap-2.5 flex-wrap">
-                    <strong className="font-display text-[22px] font-semibold" style={{ color: ALERT_COLORS[item.key] || WARM_BLACK }}>
-                      {item.count}
-                    </strong>
-                    <span style={{ color: "rgba(26,19,17,0.7)" }}>{item.label}</span>
-                    {item.due && (
-                      <span className="text-[13px]" style={{ color: "rgba(26,19,17,0.45)" }}>
-                        · nearest {fmtDate(item.due)}
-                      </span>
-                    )}
+              {docent.openings.map((o) => {
+                const badge = COVERAGE_BADGE[o.coverage.status] || COVERAGE_BADGE.unavailable;
+                return (
+                  <div key={o.date} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 py-3" style={{ borderBottom: "1px solid rgba(123,45,38,0.06)" }}>
+                    <div className="font-body text-[15px] font-semibold" style={{ color: WARM_BLACK }}>
+                      {o.weekday}, {fmtDate(o.date)}
+                    </div>
+                    <div className="font-body text-[14px]" style={{ color: "rgba(26,19,17,0.6)" }}>{o.hours}</div>
+                    <div className="font-body text-[14px] text-right" style={{ color: "rgba(26,19,17,0.65)" }}>
+                      {o.coverage.names?.length ? o.coverage.names.join(" · ") : "—"}
+                    </div>
+                    <span className="font-body text-[12px] font-semibold uppercase px-2.5 py-1 rounded" style={{ letterSpacing: "0.05em", background: badge.bg, color: badge.fg }}>
+                      {badge.label}
+                    </span>
                   </div>
-                  <Link href={item.href} className="font-body text-[14px] font-semibold no-underline hover:underline whitespace-nowrap" style={{ color: GOLD_ACCENT }}>
-                    {item.link} →
-                  </Link>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
 
+        {/* Email communications — placeholder */}
+        <div className="p-6" style={PANEL}>
+          <PanelTitle
+            extra={
+              <span className="font-body text-[11px] uppercase font-semibold px-2.5 py-1 rounded" style={{ letterSpacing: "0.08em", color: GOLD_ACCENT, background: "rgba(196,163,90,0.14)" }}>
+                Coming soon
+              </span>
+            }
+          >
+            Email communications
+          </PanelTitle>
+          <p className="font-body text-[15px] m-0 mb-4" style={{ color: "rgba(26,19,17,0.6)" }}>
+            Send an email to a specific Museum audience.
+          </p>
+          <div>
+            {AUDIENCES.map(({ label, icon: Icon }) => (
+              <div key={label} className="flex items-center gap-4 py-3" style={{ borderBottom: "1px solid rgba(123,45,38,0.06)" }}>
+                <Icon size={19} strokeWidth={1.7} style={{ color: MUTED_RED }} />
+                <span className="font-body text-[15px] flex-1" style={{ color: "rgba(26,19,17,0.75)" }}>{label}</span>
+                <span
+                  className="font-body text-[14px] font-semibold select-none"
+                  style={{ color: "rgba(196,163,90,0.45)", cursor: "not-allowed" }}
+                  aria-disabled="true"
+                >
+                  Compose →
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        </div>
+        <div className="min-w-0 flex flex-col gap-6">
         {/* Up next — museum calendar is authoritative */}
         <div className="p-6" style={{ background: DEEP_RED }}>
           <div className="font-body text-[15px] uppercase font-semibold mb-4" style={{ letterSpacing: "0.12em", color: "rgba(250,247,244,0.6)" }}>
@@ -347,57 +405,6 @@ export default function AdminDashboardSection({ children }) {
           </div>
         </div>
 
-        {/* Docent coverage */}
-        <div className="lg:col-span-2 p-6" style={PANEL} id="docent-coverage">
-          <PanelTitle
-            extra={
-              <a href={docent.calendarHref} className="font-body text-[14px] font-semibold no-underline hover:underline" style={{ color: GOLD_ACCENT }}>
-                Open docent calendar →
-              </a>
-            }
-          >
-            Docent coverage
-          </PanelTitle>
-          {docent.total > 0 && docent.coverageKnown && (
-            <>
-              <div className="font-body text-[14px] font-semibold mb-2" style={{ color: "rgba(26,19,17,0.7)" }}>
-                {docent.covered} of {docent.total} upcoming shifts covered
-              </div>
-              <div className="h-[5px] rounded-full mb-4" style={{ background: "rgba(123,45,38,0.08)" }}>
-                <div
-                  className="h-full rounded-full"
-                  style={{ width: `${Math.round((docent.covered / docent.total) * 100)}%`, background: SAGE }}
-                />
-              </div>
-            </>
-          )}
-          {docent.openings.length === 0 ? (
-            <p className="font-body text-[15px] m-0" style={{ color: "rgba(26,19,17,0.45)" }}>
-              No upcoming openings on the approved schedule (Fri–Sat, 1–4 pm, through {fmtLongDate(docent.scheduleThrough)}).
-            </p>
-          ) : (
-            <div>
-              {docent.openings.map((o) => {
-                const badge = COVERAGE_BADGE[o.coverage.status] || COVERAGE_BADGE.unavailable;
-                return (
-                  <div key={o.date} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 py-3" style={{ borderBottom: "1px solid rgba(123,45,38,0.06)" }}>
-                    <div className="font-body text-[15px] font-semibold" style={{ color: WARM_BLACK }}>
-                      {o.weekday}, {fmtDate(o.date)}
-                    </div>
-                    <div className="font-body text-[14px]" style={{ color: "rgba(26,19,17,0.6)" }}>{o.hours}</div>
-                    <div className="font-body text-[14px] text-right" style={{ color: "rgba(26,19,17,0.65)" }}>
-                      {o.coverage.names?.length ? o.coverage.names.join(" · ") : "—"}
-                    </div>
-                    <span className="font-body text-[12px] font-semibold uppercase px-2.5 py-1 rounded" style={{ letterSpacing: "0.05em", background: badge.bg, color: badge.fg }}>
-                      {badge.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
         {/* Membership snapshot */}
         <div className="p-6" style={PANEL}>
           <PanelTitle
@@ -429,37 +436,6 @@ export default function AdminDashboardSection({ children }) {
           </div>
         </div>
 
-        {/* Email communications — placeholder */}
-        <div className="lg:col-span-2 p-6" style={PANEL}>
-          <PanelTitle
-            extra={
-              <span className="font-body text-[11px] uppercase font-semibold px-2.5 py-1 rounded" style={{ letterSpacing: "0.08em", color: GOLD_ACCENT, background: "rgba(196,163,90,0.14)" }}>
-                Coming soon
-              </span>
-            }
-          >
-            Email communications
-          </PanelTitle>
-          <p className="font-body text-[15px] m-0 mb-4" style={{ color: "rgba(26,19,17,0.6)" }}>
-            Send an email to a specific Museum audience.
-          </p>
-          <div>
-            {AUDIENCES.map(({ label, icon: Icon }) => (
-              <div key={label} className="flex items-center gap-4 py-3" style={{ borderBottom: "1px solid rgba(123,45,38,0.06)" }}>
-                <Icon size={19} strokeWidth={1.7} style={{ color: MUTED_RED }} />
-                <span className="font-body text-[15px] flex-1" style={{ color: "rgba(26,19,17,0.75)" }}>{label}</span>
-                <span
-                  className="font-body text-[14px] font-semibold select-none"
-                  style={{ color: "rgba(196,163,90,0.45)", cursor: "not-allowed" }}
-                  aria-disabled="true"
-                >
-                  Compose →
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
         {/* Recent activity */}
         <div className="p-6" style={PANEL}>
           <PanelTitle>Recent activity</PanelTitle>
@@ -479,6 +455,7 @@ export default function AdminDashboardSection({ children }) {
               })}
             </div>
           )}
+        </div>
         </div>
       </div>
 
