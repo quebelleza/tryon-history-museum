@@ -4,10 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import AdminChecklist from "@/components/AdminChecklist";
 import {
-  Users,
-  UserCheck,
   HeartHandshake,
-  Briefcase,
   UserPlus,
   Landmark,
   RefreshCw,
@@ -109,13 +106,6 @@ const COVERAGE_BADGE = {
   closed: { label: "Closed", bg: "rgba(26,19,17,0.07)", fg: "rgba(26,19,17,0.5)" },
   unavailable: { label: "Unavailable", bg: "rgba(26,19,17,0.05)", fg: "rgba(26,19,17,0.42)" },
 };
-
-const AUDIENCES = [
-  { label: "All Contacts", icon: Users },
-  { label: "Members Only", icon: UserCheck },
-  { label: "Volunteers", icon: HeartHandshake },
-  { label: "Board Members", icon: Briefcase },
-];
 
 const ACTIVITY_ICON = { member: UserPlus, payment: Landmark, volunteer: HeartHandshake };
 
@@ -311,37 +301,6 @@ export default function AdminDashboardSection({ children }) {
               })}
             </div>
           )}
-        </div>
-
-        {/* Email communications — placeholder */}
-        <div className="p-6" style={PANEL}>
-          <PanelTitle
-            extra={
-              <span className="font-body text-[11px] uppercase font-semibold px-2.5 py-1 rounded" style={{ letterSpacing: "0.08em", color: GOLD_ACCENT, background: "rgba(196,163,90,0.14)" }}>
-                Coming soon
-              </span>
-            }
-          >
-            Email communications
-          </PanelTitle>
-          <p className="font-body text-[15px] m-0 mb-4" style={{ color: "rgba(26,19,17,0.6)" }}>
-            Send an email to a specific Museum audience.
-          </p>
-          <div>
-            {AUDIENCES.map(({ label, icon: Icon }) => (
-              <div key={label} className="flex items-center gap-4 py-3" style={{ borderBottom: "1px solid rgba(123,45,38,0.06)" }}>
-                <Icon size={19} strokeWidth={1.7} style={{ color: MUTED_RED }} />
-                <span className="font-body text-[15px] flex-1" style={{ color: "rgba(26,19,17,0.75)" }}>{label}</span>
-                <span
-                  className="font-body text-[14px] font-semibold select-none"
-                  style={{ color: "rgba(196,163,90,0.45)", cursor: "not-allowed" }}
-                  aria-disabled="true"
-                >
-                  Compose →
-                </span>
-              </div>
-            ))}
-          </div>
         </div>
 
         </div>
